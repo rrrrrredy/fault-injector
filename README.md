@@ -2,7 +2,7 @@
 
 ## Stage 2 GPU 冒烟与 16K 显存标定
 
-打开 [Colab 启动页](https://colab.research.google.com/github/rrrrrredy/fault-injector/blob/stage2b-gpu-v2/notebooks/fi_stage2_gpu_smoke.ipynb)，使用默认最新运行时（Latest），首选单张 H100，也支持 A100 40GB 或 80GB。选择“全部运行”即可。第一格从仓库发布标签自动解析完整提交，核对检出的 SHA 和执行文件树摘要。公开上游的四个训练切片可重建出与私有 HF 发布逐字节相同的 actor 和 grader 归档，两个 SHA-256 都通过才继续，模型只接收 actor。
+打开 [Colab 启动页](https://colab.research.google.com/github/rrrrrredy/fault-injector/blob/stage2b-gpu-v3/notebooks/fi_stage2_gpu_smoke.ipynb)，使用默认最新运行时（Latest）。在“更改运行时类型”中选择 G4 GPU（NVIDIA RTX PRO 6000 Blackwell Server Edition）、H100 或 A100 40GB/80GB，再点“全部运行”。三种卡都使用同一条整卡显存预算。第一格从仓库发布标签自动解析完整提交，核对检出的 SHA 和执行文件树摘要。公开上游的四个训练切片可重建出与私有 HF 发布逐字节相同的 actor 和 grader 归档，两个 SHA-256 都通过才继续，模型只接收 actor。
 
 准备步骤检查实际分配的型号、可用显存与原生 CUDA PyTorch 的硬件 bf16 能力，并在独立环境中保护镜像的 PyTorch 和 CUDA 组件。已适配的 vLLM 轮子与原生 ABI 匹配时复用模型权重，其他受支持的环境由 TRL 使用 Transformers 生成。每次 GPU 回执记录实际后端及 Torch、CUDA 版本。云端实际完成的作业给出该型号的实测结果。
 

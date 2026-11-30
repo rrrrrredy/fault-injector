@@ -40,7 +40,7 @@ class ColabContract(unittest.TestCase):
         book = reads(text, as_version=4)
         validate(book)
         title = (
-            "Fault-Injector-14B · Stage 2 GPU 冒烟与 16K 显存标定（H100 / A100 兼容 · 40GB 预算红线）"
+            "Fault-Injector-14B · Stage 2 GPU 冒烟与 16K 显存标定（H100 / A100 / G4 兼容 · 40GB 预算红线）"
         )
         self.assertEqual(book.metadata.colab.name, title)
         self.assertEqual((book.metadata.accelerator, book.metadata.colab.gpuType), ("GPU", "H100"))
@@ -64,7 +64,7 @@ class ColabContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             mirror = Path(temp) / "mirror.git"
             subprocess.run(["git", "clone", "--quiet", "--bare", str(ROOT), str(mirror)], check=True)
-            ref = "stage2b-gpu-v2"
+            ref = "stage2b-gpu-v3"
             subprocess.run(
                 ["git", "-C", str(mirror), "update-ref", "refs/tags/" + ref, "HEAD"], check=True
             )
@@ -112,20 +112,28 @@ class ColabContract(unittest.TestCase):
                 device_count=lambda: 1,
                 is_available=lambda: True,
                 is_bf16_supported=lambda *, including_emulation: not including_emulation,
-                get_device_properties=lambda i: SimpleNamespace(
-                    name="NVIDIA H100 80GB HBM3", total_memory=81559 * 2**20
-                ),
             ),
         )
-        for name, total in (("NVIDIA H100 80GB HBM3", 81559), ("NVIDIA A100-SXM4-40GB", 40537)):
+        for name, total, major in (
+            ("NVIDIA H100 80GB HBM3", 81559, 9),
+            ("NVIDIA A100-SXM4-40GB", 40537, 8),
+            ("NVIDIA RTX PRO 6000 Blackwell Server Edition", 96 * 1024, 12),
+        ):
             dev = gpu_inventory(f"{name}, {total}\n")
-            torch.cuda.get_device_properties = lambda i: SimpleNamespace(
-                name=name, total_memory=total * 2**20
-            )
+            self.assertEqual(dev, {"gpu_name": name, "gpu_total_mib": total})
+            props = SimpleNamespace(name=name, total_memory=total * 2**20, major=major, minor=0)
+            torch.cuda.get_device_properties = lambda i: props
             check_native_torch(torch, dev)
+        # CUDA sees the G4. A different board in the nvidia-smi report must fail the identity check.
+        with self.assertRaisesRegex(RuntimeError, "does not match"):
+            check_native_torch(torch, gpu_inventory("NVIDIA A100-SXM4-40GB, 40537"))
+        with patch.object(props, "major", 7), patch.object(props, "minor", 5):
+            with self.assertRaisesRegex(RuntimeError, "8.0"):
+                check_native_torch(torch, dev)
         for rows in (
             "Tesla T4, 15360",
             "NVIDIA L4, 23034",
+            "NVIDIA RTX PRO 6000 Blackwell Workstation Edition, 98304",
             "NVIDIA H100, 20000",
             "NVIDIA H100, 80000\nNVIDIA H100, 80000",
         ):

@@ -173,6 +173,11 @@ def mock_preflight(work=None):
     }
 
 
+def _gpu_model(name):
+    match = re.search(r"\b[HA]100\b|\bRTX PRO 6000 Blackwell Server Edition$", name.strip())
+    return match.group() if match else None
+
+
 def gpu_inventory(output=None):
     if output is None:
         output = subprocess.check_output(
@@ -180,10 +185,10 @@ def gpu_inventory(output=None):
         )
     rows = output.strip().splitlines()
     if len(rows) != 1:
-        raise RuntimeError("Select one H100 or A100 GPU in Colab")
+        raise RuntimeError("Select one H100, A100 or G4 GPU in Colab")
     name, _, memory = rows[0].rpartition(",")
-    if not re.search(r"\b[HA]100\b", name) or not memory.strip().isdecimal():
-        raise RuntimeError(f"Expected an H100 or A100 with reported device memory, got {rows[0]}")
+    if not _gpu_model(name) or not memory.strip().isdecimal():
+        raise RuntimeError(f"Expected an H100, A100 or Colab G4 with reported device memory, got {rows[0]}")
     total = int(memory)
     # The 40 GB A100 can report 40537 MiB of usable memory. The software cap is independently 40960 MiB.
     if total * 2**20 < 40_000_000_000:
@@ -194,11 +199,11 @@ def gpu_inventory(output=None):
 def check_native_torch(torch, device):
     if not torch.version.cuda or not torch.cuda.is_available() or torch.cuda.device_count() != 1:
         raise RuntimeError("Colab must expose a single GPU to its native CUDA PyTorch")
-    if not torch.cuda.is_bf16_supported(including_emulation=False):
-        raise RuntimeError("Native hardware bf16 support is required")
     props = torch.cuda.get_device_properties(0)
+    if (props.major, props.minor) < (8, 0) or not torch.cuda.is_bf16_supported(including_emulation=False):
+        raise RuntimeError("Compute capability >= 8.0 and native hardware bf16 support are required")
     visible = gpu_inventory(f"{props.name}, {props.total_memory // 2**20}")
-    if "MIG" in props.name.upper() or ("H100" in visible["gpu_name"]) != ("H100" in device["gpu_name"]):
+    if "MIG" in props.name.upper() or _gpu_model(visible["gpu_name"]) != _gpu_model(device["gpu_name"]):
         raise RuntimeError(f"CUDA device {props.name} does not match the selected full GPU")
 
 
@@ -272,7 +277,7 @@ def metered_worker(command, meter_command, report, draft, receipt):
 
 def run_gpu(mode, work):
     if not sys.platform.startswith("linux") or not Path("/content").is_dir():
-        raise RuntimeError("GPU modes require a user-started Colab H100 or A100 runtime")
+        raise RuntimeError("GPU modes require a user-started Colab H100, A100 or G4 runtime")
     device = gpu_inventory()
     preflight = mock_preflight(work)
     # A real healthy WASI assertion must pass before any GPU package is imported.
