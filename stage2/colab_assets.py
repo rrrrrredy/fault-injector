@@ -1,5 +1,6 @@
 """Trusted Colab setup and post-run file transfer. Candidates never call this module."""
 
+from contextlib import closing
 from hashlib import sha256
 from importlib import metadata
 from io import BytesIO
@@ -7,6 +8,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tarfile
@@ -182,15 +184,18 @@ def prepare(work):
     return str(python)
 
 
-def collect_outputs(work):
+def collect_outputs(work, *, modes=None):
     """Check both completed jobs and package the Case evidence and receipts before mounting Drive."""
     from .colab_grpo import GPU_BUDGET_MIB, MODES
+    from .edit_ab import ARMS, GROUP
 
+    modes = MODES if modes is None else modes
     files = []
     archive = work / "cases-and-receipts.zip"
     docs = {}
     commits = set()
-    for mode, steps in MODES.items():
+    paired = set()
+    for mode, steps in modes.items():
         path = work / (mode + "_receipt.json")
         receipt = json.loads(path.read_bytes())
         if (
@@ -205,6 +210,24 @@ def collect_outputs(work):
         ):
             raise ValueError(f"{mode} lacks a passing whole-GPU memory budget measurement")
         commits.add(receipt["project_commit"])
+        if mode in ARMS:
+            paired.add(
+                tuple(
+                    receipt[k]
+                    for k in (
+                        "model",
+                        "revision",
+                        "train_revision",
+                        "random_seed",
+                        "generation_backend",
+                        "gpu_name",
+                    )
+                )
+            )
+            positive = receipt["experiment"]["funnel"]["verified_positive"]
+            expected = "verified" if positive else "no_verified_candidate"
+            if receipt["rollouts"] != steps * GROUP or receipt["case_status"] != expected:
+                raise ValueError(f"{mode} receipt disagrees with its verified case or rollout count")
         run = work / receipt["run_dir"]
         if run.resolve().parent != work.resolve():
             raise ValueError("Unexpected local run directory")
@@ -213,7 +236,7 @@ def collect_outputs(work):
             raise ValueError(f"Local {mode} snapshot digest mismatch")
         files.append(snap)
         docs[path.name] = path
-        if mode == "smoke-4b" and receipt["case_status"] == "verified":
+        if receipt["case_status"] == "verified":
             case = run / "case"
             validated = json.loads((case / "receipt.json").read_bytes())
             if validated["rci_exit"] != 0 or validated["source_count"] != 1:
@@ -224,9 +247,12 @@ def collect_outputs(work):
                 "candidate.diff",
                 *(f"cases/case-{i}.json" for i in range(3)),
             ):
-                docs["case/" + filename] = case / filename
+                prefix = mode + "/case/" if mode in ARMS else "case/"
+                docs[prefix + filename] = case / filename
     if len(commits) != 1:
         raise ValueError("The two Colab runs used different project commits")
+    if len(paired) > 1:
+        raise ValueError("The two arms used different models, data, seeds, devices or backends")
     with ZipFile(archive, "w", ZIP_DEFLATED) as output:
         for name, path in docs.items():
             output.write(path, name)
@@ -236,10 +262,12 @@ def collect_outputs(work):
     return [*files, archive]
 
 
-def copy_and_verify(files, destination):
+def copy_and_verify(files, destination, *, modes=None):
     """Copy only archives and sidecars. Restore only from bytes read back into a fresh local directory."""
     from .colab_grpo import MODES
+    from .edit_ab import ARMS, summarize
 
+    modes = MODES if modes is None else modes
     destination.mkdir(parents=True, exist_ok=True)
     checked = {}
     with tempfile.TemporaryDirectory(prefix="fi-drive-readback-") as temp:
@@ -258,9 +286,20 @@ def copy_and_verify(files, destination):
                 or (fresh / checksum.name).read_bytes() != checksum.read_bytes()
             ):
                 raise ValueError(f"Transfer checksum mismatch for {archive.name}")
-            if archive.stem in MODES:
-                _, cursor = restore(fresh / archive.name, fresh / ("restored-" + archive.stem))
-                if cursor["steps"] != {archive.stem: MODES[archive.stem]} or cursor["integrity"] != "ok":
+            if archive.stem in modes:
+                db, cursor = restore(fresh / archive.name, fresh / ("restored-" + archive.stem))
+                if cursor["steps"] != {archive.stem: modes[archive.stem]} or cursor["integrity"] != "ok":
                     raise ValueError(f"Readback cursor mismatch: {cursor}")
+                if archive.stem in ARMS:
+                    with closing(sqlite3.connect(db.as_uri() + "?mode=ro&immutable=1", uri=True)) as con:
+                        cursor["experiment"] = summarize(con, archive.stem)
                 checked[archive.stem] = cursor
+        if set(checked) != set(modes):
+            raise ValueError("Missing restored snapshot")
+        if set(modes) == set(ARMS):
+            with ZipFile(fresh / "cases-and-receipts.zip") as bundle:
+                for arm in ARMS:
+                    receipt = json.loads(bundle.read(arm + "_receipt.json"))
+                    if checked[arm]["experiment"] != receipt["experiment"]:
+                        raise ValueError(f"{arm} receipt differs from the restored SQLite experiment")
     return checked

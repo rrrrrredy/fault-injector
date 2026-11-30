@@ -15,7 +15,8 @@ import tempfile
 import time
 from zipfile import ZipFile
 
-from . import sandbox
+from . import edit_ab, sandbox
+from .edit_ab import GROUP, SEEDS
 from .rewards import evaluate, export_case
 from .state_store import open_state, record_step, restore, snapshot, cursor_state
 
@@ -24,8 +25,9 @@ MODELS = {
     "smoke-4b": ("unsloth/Qwen3-4B-unsloth-bnb-4bit", "bbe12ebf9362b3bcbf44e826e4c98910f2c02e72"),
     "calibrate-14b": ("unsloth/Qwen3-14B-unsloth-bnb-4bit", "46105e245750aad3be7fd1d81c21cb03a0e438ed"),
 }
-SEEDS = ("blinker", "ordered", "termcolor", "time")
-MAX_LENGTH, COMPLETION, GROUP = 16384, 5120, 4
+MODELS.update(dict.fromkeys(edit_ab.ARMS, MODELS["calibrate-14b"]))
+RUN_STEPS = MODES | edit_ab.ARMS
+MAX_LENGTH, COMPLETION = 16384, 5120
 GPU_BUDGET_MIB = 40960
 GPU_PACKAGES = ("torch", "unsloth", "vllm", "trl", "datasets", "transformers")
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +38,7 @@ SYSTEM = (
 )
 
 
-def actor_rows(actor):
+def actor_rows(actor, *, arm=None):
     """This boundary has access to the actor file alone, including its published task and public tests."""
     data = Path(actor).read_bytes()
     if hashlib.sha256(data).hexdigest() != sandbox.TRAIN_HASHES["actor.zip"]:
@@ -48,15 +50,38 @@ def actor_rows(actor):
             rendered = archive.read(seed + "/prompt.txt").decode("utf-8")
             if not rendered.startswith(start) or not rendered.endswith(end):
                 raise ValueError(f"Unexpected frozen actor template for {seed}")
-            rows.append({"seed_id": seed, "content": rendered[len(start) : -len(end)]})
+            content = rendered[len(start) : -len(end)]
+            if arm is not None:
+                prefix = seed + "/"
+                task = json.loads(archive.read(prefix + "task.json"))["task"]
+                if not content.startswith(task + "\n"):
+                    raise ValueError(f"Actor task differs from frozen prompt for {seed}")
+                allowed = sorted(
+                    p[len(prefix) :]
+                    for p in archive.namelist()
+                    if p.startswith(prefix)
+                    and p.endswith(".py")
+                    and not p.startswith(prefix + "public_tests/")
+                )
+                content = (
+                    "Current Healthy Baseline (already satisfied):\n"
+                    + task
+                    + "\n\nAllowed business source paths:\n"
+                    + "\n".join(allowed)
+                    + "\n\nFrozen source and public tests:"
+                    + content[len(task) :]
+                    + "\n\n"
+                    + edit_ab.FORMATS[arm]
+                )
+            rows.append({"seed_id": seed, "content": content})
     return rows
 
 
-def make_prompts(tokenizer, items, *, calibration):
+def make_prompts(tokenizer, items, *, calibration, system=SYSTEM):
     # TRL 1.15 tokenizes standard (string) prompts with processing_class(text=prompts).
     def render(item, padding=""):
         messages = [
-            {"role": "system", "content": SYSTEM},
+            {"role": "system", "content": system},
             {"role": "user", "content": padding + item["content"]},
         ]
         text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
@@ -88,7 +113,7 @@ def make_prompts(tokenizer, items, *, calibration):
     raise ValueError(f"Could not produce the exact calibration input of {limit} tokens")
 
 
-def score_group(pool, seeds, completions, token_ids, prompt_lengths):
+def score_group(pool, seeds, completions, token_ids, prompt_lengths, *, arm=None, eos_ids=()):
     rows = []
     for seed, completion, ids, length in zip(seeds, completions, token_ids, prompt_lengths, strict=True):
         if isinstance(completion, str):
@@ -104,9 +129,20 @@ def score_group(pool, seeds, completions, token_ids, prompt_lengths):
             raise ValueError("Unexpected TRL completion")
         if length + COMPLETION > MAX_LENGTH or len(ids) > COMPLETION:
             raise ValueError("Rollout exceeded its actual token budget")
-        observation = evaluate(pool, seed, text)
+        diff = ""
+        if arm is None:
+            observation = evaluate(pool, seed, text)
+        else:
+            observation, diff = edit_ab.assess(arm, pool, seed, text)
+            if ids and ids[-1] in eos_ids:
+                observation["stop_reason"] = "eos"
+            else:
+                observation["stop_reason"] = "length" if len(ids) == COMPLETION else "early_stop"
         observation.update(prompt_tokens=length, completion_tokens=len(ids))
-        rows.append({"seed": seed, "completion": text, "result": observation})
+        row = {"seed": seed, "completion": text, "result": observation}
+        if arm is not None and observation["reward"] > 0:
+            row["verified_diff"] = diff
+        rows.append(row)
     return rows
 
 
@@ -171,6 +207,38 @@ def mock_preflight(work=None):
         "gpu_imports": loaded,
         "elapsed_sec": round(time.perf_counter() - started, 4),
     }
+
+
+def ab_preflight(work):
+    """Use a known unit-conversion fixture to check both arm adapters and the real export tools."""
+    from .check import difference
+
+    result = mock_preflight(work)
+    old = '        ("mins", 60),'
+    new = old.replace("60", "61")
+    with sandbox.Pool(work / "train", runtime=work / "wasi", workers=1) as pool:
+        seed = pool.seeds["time"]
+        canonical = difference(seed, old, new)
+        samples = {
+            "arm_diff": "```diff\n" + canonical + "```",
+            "arm_sr": f"```search_replace\n{seed.module}\n<<<<<<< SEARCH\n{old}\n=======\n{new}\n>>>>>>> REPLACE\n```",
+        }
+        rewards = {}
+        for arm, edit in samples.items():
+            (row,) = score_group(
+                pool, ["time"], ["<think>fixture</think>\n" + edit], [[7]], [1], arm=arm, eos_ids=(7,)
+            )
+            rewards[arm] = row["result"]["reward"]
+            if rewards[arm] != 1.0 or row["verified_diff"] != canonical:
+                raise RuntimeError(f"{arm} failed the frozen functional edit preflight: {row['result']}")
+    # The two adapters produced byte-identical patches; one independent Factory export suffices.
+    with tempfile.TemporaryDirectory(prefix="fi-ab-preflight-") as tmp:
+        receipt = export_case(work / "train", "time", canonical, runtime=work / "wasi",
+                              tools=work / "export-tools", out=Path(tmp))
+    if receipt["rci_exit"] != 0 or receipt["source_count"] != 1 or len(receipt["cases"]) != 3:
+        raise RuntimeError("Stage 3A preflight did not complete the frozen export chain")
+    return dict(result, mode="ab-preflight", rewards=rewards, rci_exit=receipt["rci_exit"],
+                source_count=receipt["source_count"], case_count=len(receipt["cases"]))
 
 
 def _gpu_model(name):
@@ -329,7 +397,7 @@ def train_worker(mode, run):
     from unsloth import FastLanguageModel  # install patches before TRL / transformers
     from datasets import Dataset
     from huggingface_hub import snapshot_download
-    from transformers import TrainerCallback
+    from transformers import TrainerCallback, set_seed
     from trl import GRPOConfig, GRPOTrainer
 
     work = run.parent
@@ -342,6 +410,9 @@ def train_worker(mode, run):
     model_id, revision = MODELS[mode]
     weights = snapshot_download(model_id, revision=revision, token=False)
     calibration = mode == "calibrate-14b"
+    arm = mode if mode in edit_ab.ARMS else None
+    if arm:
+        set_seed(edit_ab.RANDOM_SEED)
     pending = []
     groups_timed = 0.0
     longest_sequence = 0
@@ -356,12 +427,25 @@ def train_worker(mode, run):
         def verifier(prompts, completions, completion_ids, seed_id, prompt_tokens, **kwargs):
             nonlocal groups_timed
             before = time.monotonic()
-            rows = score_group(pool, seed_id, completions, completion_ids, prompt_tokens)
+            rows = score_group(
+                pool,
+                seed_id,
+                completions,
+                completion_ids,
+                prompt_tokens,
+                arm=arm,
+                eos_ids=trainer.eos_token_ids if arm else (),
+            )
             pending.extend(rows)
             groups_timed += time.monotonic() - before
             return [r["result"]["reward"] for r in rows]
 
         class CompletedStep(TrainerCallback):
+            def on_step_begin(self, args, state, control, **kwargs):
+                if arm:
+                    torch.cuda.synchronize()
+                    self.started = time.monotonic()
+
             def on_step_end(self, args, state, control, **kwargs):
                 nonlocal candidate, longest_sequence, longest_completion, steps_with_reward_spread
                 if len(pending) != GROUP:
@@ -380,15 +464,20 @@ def train_worker(mode, run):
                 steps_with_reward_spread += len({r["result"]["reward"] for r in pending}) > 1
                 if candidate is None and not calibration:
                     candidate = next((r for r in pending if r["result"]["reward"] > 0), None)
+                metadata = {"model": model_id, "revision": revision}
+                if arm:
+                    edit_ab.check_group(state.global_step, [row["seed"] for row in pending])
+                    torch.cuda.synchronize()
+                    metadata["step_seconds"] = time.monotonic() - self.started
                 record_step(
                     con,
                     mode,
                     state.global_step,
                     pending,
-                    metadata={"model": model_id, "revision": revision},
+                    metadata=metadata,
                 )
                 pending.clear()
-                if state.global_step % 10 == 0 and state.global_step < MODES[mode]:
+                if state.global_step % 10 == 0 and state.global_step < RUN_STEPS[mode]:
                     snapshot(con, run / (mode + ".zip"))
 
         torch.cuda.reset_peak_memory_stats()
@@ -418,13 +507,18 @@ def train_worker(mode, run):
             use_gradient_checkpointing="unsloth",
             random_state=3407,
         )
-        rows = make_prompts(tokenizer, actor_rows(work / "train/actor.zip"), calibration=calibration)
+        rows = make_prompts(
+            tokenizer,
+            actor_rows(work / "train/actor.zip", arm=arm),
+            calibration=calibration,
+            system=edit_ab.SYSTEM if arm else SYSTEM,
+        )
         cfg = GRPOConfig(
             output_dir=str(run / "trainer"),
             per_device_train_batch_size=1,
             gradient_accumulation_steps=GROUP,
             num_generations=GROUP,
-            max_steps=MODES[mode],
+            max_steps=RUN_STEPS[mode],
             learning_rate=5e-6,
             bf16=True,
             use_vllm=use_vllm,
@@ -437,6 +531,11 @@ def train_worker(mode, run):
             report_to="none",
             save_strategy="no",
             logging_steps=1,
+            **(
+                {"seed": edit_ab.RANDOM_SEED, "data_seed": edit_ab.RANDOM_SEED, "shuffle_dataset": False}
+                if arm
+                else {}
+            ),
         )
         trainer = GRPOTrainer(
             model=model,
@@ -458,11 +557,18 @@ def train_worker(mode, run):
         cursor = cursor_state(con)
         if (
             pending
-            or cursor["steps"] != {mode: MODES[mode]}
-            or trainer.state.global_step != MODES[mode]
-            or cursor["rollouts"] != MODES[mode] * GROUP
+            or cursor["steps"] != {mode: RUN_STEPS[mode]}
+            or trainer.state.global_step != RUN_STEPS[mode]
+            or cursor["rollouts"] != RUN_STEPS[mode] * GROUP
         ):
             raise RuntimeError(f"Incomplete optimizer steps: {cursor}")
+        if arm:
+            receipt.update(
+                experiment=edit_ab.summarize(con, arm),
+                random_seed=edit_ab.RANDOM_SEED,
+                lora_seed=3407,
+                natural_eos=True,
+            )
         snapshot(con, run / (mode + ".zip"))
     receipt.update(
         optimizer_steps=trainer.state.global_step,
@@ -482,7 +588,7 @@ def train_worker(mode, run):
         case = export_case(
             work / "train",
             candidate["seed"],
-            candidate["completion"],
+            candidate["verified_diff"] if arm else candidate["completion"],
             runtime=work / "wasi",
             tools=work / "export-tools",
             out=run / "case",
@@ -495,13 +601,16 @@ def train_worker(mode, run):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["mock-preflight", *MODES], required=True)
+    parser.add_argument("--mode", choices=["mock-preflight", "ab-preflight", *RUN_STEPS], required=True)
     args = parser.parse_args()
     work = os.getenv("FI_WORK_DIR")
     if args.mode == "mock-preflight":
         result = mock_preflight(Path(work) if work else None)
+    elif args.mode == "ab-preflight":
+        result = ab_preflight(Path(work or "/content/work_fi_stage3a"))
     else:
-        result = run_gpu(args.mode, Path(work or "/content/work_fi"))
+        default = "/content/work_fi_stage3a" if args.mode in edit_ab.ARMS else "/content/work_fi"
+        result = run_gpu(args.mode, Path(work or default))
     print(json.dumps(result, ensure_ascii=True), flush=True)
 
 

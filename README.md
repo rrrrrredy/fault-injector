@@ -1,5 +1,13 @@
 # Fault-Injector
 
+## Stage 3A 14B 编辑契约 A/B
+
+在 Colab Latest 选一张 G4、H100 或 A100，打开启动页后点“全部运行”。第一格校验发布标签与源码摘要，准备四个冻结训练切片、WASI 和导出工具，用同一条合成功能回归实测两种编辑格式及 Factory/RunCase 导出。Python 3.13 的工具环境由宿主 pip 安装依赖，支持缺少 ensurepip 的镜像。[打开 Stage 3A Notebook](https://colab.research.google.com/github/rrrrrredy/fault-injector/blob/stage3a-ab-v1/notebooks/fi_stage3a_ab_gate.ipynb)
+
+两臂从相同的 4-bit Qwen3-14B 权重与新建的 LoRA 开始。每臂按 blinker、ordered、termcolor、time 的顺序运行两轮，每组 4 条，共 8 步 32 条。每条最多生成 5,120 tokens，允许 EOS 提前结束。整卡峰值每 200 ms 采样，预算为 40,960 MiB。模型看到健康基线、可编辑路径、公开源码与公开测试。arm_diff 提交标准补丁，arm_sr 提交单个 SEARCH/REPLACE 块，宿主按完整原文行唯一匹配并转出补丁。两臂共用同一个沙盒与 −1、0、+1 奖励。
+
+第四格把快照、回执和已有的正例证据归档到 Google Drive 的 fault_injector_2026/stage3a_ab。Google 可能要求确认本次挂载。读回的 SQLite 会逐臂复算首次失败阶段、成功应用数、语法与导入通过数、严格正例数、组内奖励有差异的组数，以及同步 GPU 后的平均优化器步时。表中的 gate_passed 表示同一臂至少成功应用一条补丁且至少一组出现奖励差异。成功应用、语法与导入通过、严格正例是依次收紧的计数。严格正例另经独立导出复核首例。合成预检样本不进入 A/B 统计。
+
 ## Stage 2 GPU 冒烟与 16K 显存标定
 
 打开 [Colab 启动页](https://colab.research.google.com/github/rrrrrredy/fault-injector/blob/stage2b-gpu-v3/notebooks/fi_stage2_gpu_smoke.ipynb)，使用默认最新运行时（Latest）。在“更改运行时类型”中选择 G4 GPU（NVIDIA RTX PRO 6000 Blackwell Server Edition）、H100 或 A100 40GB/80GB，再点“全部运行”。三种卡都使用同一条整卡显存预算。第一格从仓库发布标签自动解析完整提交，核对检出的 SHA 和执行文件树摘要。公开上游的四个训练切片可重建出与私有 HF 发布逐字节相同的 actor 和 grader 归档，两个 SHA-256 都通过才继续，模型只接收 actor。

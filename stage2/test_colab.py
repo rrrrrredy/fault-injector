@@ -59,15 +59,44 @@ class ColabContract(unittest.TestCase):
                     isinstance(n, ast.Name) and n.id == "input" for n in ast.walk(ast.parse(cell.source))
                 )
             )
-        # Run the actual checkout cell against a local release tag, with no Colab or network.
+        self.check_release_cell(book, "stage2b-gpu-v3")
+        self.assertIn("mock-preflight", book.cells[0].source)
+        self.assertIn("smoke-4b", book.cells[1].source)
+        self.assertIn("calibrate-14b", book.cells[2].source)
+        self.assertIn("drive.mount", book.cells[3].source)
+        self.assertNotIn("drive.mount", "".join(c.source for c in book.cells[:3]))
+        self.assertNotIn("runtime.unassign", text)
+
+    def test_ab_notebook(self):
+        from nbformat import reads, validate
+
+        text = (ROOT / "notebooks/fi_stage3a_ab_gate.ipynb").read_text(encoding="utf-8")
+        book = reads(text, as_version=4)
+        validate(book)
+        self.assertEqual(len(book.cells), 4)
+        for cell in book.cells:
+            self.assertFalse(cell.outputs)
+            compile(cell.source, cell.id, "exec")
+        for i, expected in enumerate(("ab-preflight", "arm_diff", "arm_sr", "copy_and_verify")):
+            self.assertIn(expected, book.cells[i].source)
+        self.assertNotIn("drive.mount", "".join(c.source for c in book.cells[:3]))
+        self.assertIn("drive.mount", book.cells[3].source)
+        self.assertNotIn("runtime_version", text)
+        self.assertNotIn("input(", text)
+        self.check_release_cell(book, "stage3a-ab-v1")
+
+    def check_release_cell(self, book, ref):
+        # Exercise the actual bootstrap. Historical notebooks keep their published tag.
         cell = book.cells[0].source.split("from stage2.colab_assets import prepare")[0]
         with tempfile.TemporaryDirectory() as temp:
             mirror = Path(temp) / "mirror.git"
             subprocess.run(["git", "clone", "--quiet", "--bare", str(ROOT), str(mirror)], check=True)
-            ref = "stage2b-gpu-v3"
-            subprocess.run(
-                ["git", "-C", str(mirror), "update-ref", "refs/tags/" + ref, "HEAD"], check=True
-            )
+            tag = "refs/tags/" + ref
+            found = subprocess.run(["git", "-C", str(mirror), "show-ref", "--verify", "--quiet", tag])
+            if found.returncode == 1 and ref == "stage3a-ab-v1":
+                subprocess.run(["git", "-C", str(mirror), "update-ref", tag, "HEAD"], check=True)
+            else:
+                found.check_returncode()
             local = cell.replace(
                 "https://github.com/rrrrrredy/fault-injector.git", mirror.as_posix()
             ).replace('dir="/content"', "dir=" + repr(temp))
@@ -98,12 +127,6 @@ class ColabContract(unittest.TestCase):
             bad = subprocess.run([sys.executable, "-c", local], capture_output=True, text=True)
             self.assertNotEqual(bad.returncode, 0)
             self.assertIn("digest", bad.stderr.lower())
-        self.assertIn("mock-preflight", book.cells[0].source)
-        self.assertIn("smoke-4b", book.cells[1].source)
-        self.assertIn("calibrate-14b", book.cells[2].source)
-        self.assertIn("drive.mount", book.cells[3].source)
-        self.assertNotIn("drive.mount", "".join(c.source for c in book.cells[:3]))
-        self.assertNotIn("runtime.unassign", text)
 
     def test_gpu_gate_and_generation_options(self):
         torch = SimpleNamespace(

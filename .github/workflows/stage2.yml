@@ -5,6 +5,7 @@ on:
     paths:
       - 'stage2/**'
       - 'notebooks/fi_stage2_gpu_smoke.ipynb'
+      - 'notebooks/fi_stage3a_ab_gate.ipynb'
       - 'stage1/**'
       - 'schemas/**'
       - 'materialize.py'
@@ -22,9 +23,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.12.14'
+          python-version: '3.13'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24.22.3'
@@ -37,6 +39,8 @@ jobs:
           python -m stage2.sandbox prepare --runtime "$RUNNER_TEMP/wasi"
           python -m stage2.check prepare-train --train "$RUNNER_TEMP/train"
           python -m stage2.rewards prepare-export --tools "$RUNNER_TEMP/export-tools"
+          python -m stage2.rewards prepare-export --tools "$RUNNER_TEMP/export-tools"
+          "$RUNNER_TEMP/export-tools/venv/bin/python" -c "import importlib.util,pytest,pydantic,wasmtime; assert importlib.util.find_spec('pip') is None; print('Python 3.13 prepare-export twice, pip-free target OK')"
       - name: Verify offline as the runner user with a private network namespace
         run: |
           python -m compileall -q stage2
@@ -44,14 +48,14 @@ jobs:
             env -i "HOME=$HOME" "PATH=$PATH" LANG=C.UTF-8 \
             "$(command -v python)" -m stage2.check verify --train "$RUNNER_TEMP/train" \
             --runtime "$RUNNER_TEMP/wasi" --tools "$RUNNER_TEMP/export-tools" --out evidence/stage2-ubuntu
-      - name: Verify the clean H100 and A100 launcher, memory budget and Colab mock offline
+      - name: Verify both Colab launchers, paired edit contracts, Factory export and snapshot readback offline
         run: |
           sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups \
             env -i "HOME=$HOME" "PATH=$PATH" "FI_WORK_DIR=$RUNNER_TEMP" "FI_TRAIN_DIR=$RUNNER_TEMP/train" \
             bash -euo pipefail -c '
               env -u FI_WORK_DIR python -m stage2.colab_grpo --mode mock-preflight | tee evidence/stage2-ubuntu/colab-standalone.json
               time -p python -m stage2.colab_grpo --mode mock-preflight | tee evidence/stage2-ubuntu/colab-preflight.json
-              python -m unittest -v stage2.test_colab
+              python -m unittest -v stage2.test_colab stage2.test_edit_ab
             '
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

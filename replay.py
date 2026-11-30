@@ -44,11 +44,11 @@ def prepare_tools(work, extra_requirements=()):
                 raise ValueError(f"Schema SHA-256 mismatch: {directory / name}")
 
     env_dir = work / "venv"
-    subprocess.run([sys.executable, "-m", "venv", str(env_dir)], check=True)
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(env_dir)], check=True)
     windows = os.name == "nt"
     python = env_dir / ("Scripts/python.exe" if windows else "bin/python")
     subprocess.run(
-        [str(python), "-m", "pip", "install", "--disable-pip-version-check", "--quiet",
+        [sys.executable, "-m", "pip", "--python", str(python), "install", "--disable-pip-version-check", "--quiet",
          "--constraint", str(factory / "requirements.lock"), "jsonschema", "pydantic", "pytest", *extra_requirements],
         check=True,
     )
