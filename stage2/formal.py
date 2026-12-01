@@ -53,6 +53,8 @@ def restricted_command(home, argv, *, uid):
     }
     env.update(
         HOME=str(home),
+        USER="fi-train" if uid == TRAIN_UID else "fi-evaluation",
+        LOGNAME="fi-train" if uid == TRAIN_UID else "fi-evaluation",
         TMPDIR=str(home),
         PYTHONPATH=str(ROOT),
         LANG="C.UTF-8",

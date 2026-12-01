@@ -4,7 +4,7 @@
 
 在 Colab Latest 选择一张 G4、A100 或 H100，点击“全部运行”，在首格确认 Google Drive 授权。首格先建立宿主专用挂载，再拉取冻结代码、安装依赖、启动模型。挂载等待时间为 10 分钟，后续各格复用同一挂载。保持默认的 `START_NEW = False` 即可自动接续当前冻结提交最近创建的运行。如需从 Base 重做一次，将开关设为 True；新开运行后恢复默认值，以便断线时续接。[打开 Stage 3C v2 Notebook](https://colab.research.google.com/github/rrrrrredy/fault-injector/blob/stage3c-sr100-v2/notebooks/fi_stage3c_sr_100.ipynb)
 
-归档位于 `MyDrive/fault_injector_2026/stage3c/<完整 Git SHA>/run-*/`。Base 64 条、Step 50、Step 100 和 Step-100 LoRA 64 条各自上传、读回并核对 SHA-256，随后发布绑定前序里程碑和本次运行的完成记录。检查点含 LoRA、优化器、调度器、Trainer、RNG、数据游标和 SQLite 在线备份。每十个不同的正例来源单独归档；最后一批按实际数量提交。虚机回收后重开同一 Notebook、选择原作业卡型并点“全部运行”，已确认的里程碑和导出批次直接读回。例如第 70 步掉线会从第 51 步继续。完成记录在 `commits/`，对应数据包和摘要在 `objects/<SHA-256>/`。
+归档位于 `MyDrive/fault_injector_2026/stage3c/<完整 Git SHA>/run-*/`。Base 64 条、Step 50、Step 100 和 Step-100 LoRA 64 条各自上传、读回并核对 SHA-256，随后发布绑定前序里程碑和本次运行的完成记录。检查点含 LoRA、优化器、调度器、Trainer、RNG、数据游标和 SQLite 在线备份。回执记录从挂载端重新打开文件后的 SHA-256；Google DriveFS 的后台同步可能滞后。新虚机只接受能够重新下载且校验通过的工件。每十个不同的正例来源单独归档；最后一批按实际数量提交。虚机回收后重开同一 Notebook、选择原作业卡型并点“全部运行”，已确认的里程碑和导出批次直接读回。例如第 70 步掉线会从第 51 步继续。完成记录在 `commits/`，对应数据包和摘要在 `objects/<SHA-256>/`。
 
 只有归档宿主能访问挂载。训练与评估使用两个低权限系统账号，首格逐一实测其读取私人挂载被拒，训练账号还须无法读取留出切片。候选测试由 WASI 执行。基座与持久化的 Step-100 LoRA 在 addict、docopt 各采 32 条，逐组配对提示、随机种子、采样参数和后端。主指标只计击穿隐藏断言且独立通过 Factory 与 RunCase 的采样。归档读回后打印训练四段轨迹和两家族等权对照。训练规模为四个家族 100 步、400 条采样，整卡每 200 ms 核验 40,960 MiB 预算。
 

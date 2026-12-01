@@ -53,6 +53,7 @@ if __name__ == "__main__":
                 code = (
                     "import os,sys; from pathlib import Path; from stage2.formal import worker_guard; "
                     "from stage2.sandbox import guard_mounts; w=Path(sys.argv[1]); worker_guard(w,sys.argv[2]); "
+                    "import getpass; assert getpass.getuser() == 'fi-' + sys.argv[2]; "
                     "assert not os.getgroups() and 'HF_TOKEN' not in os.environ; "
                     "print('V2_POSIX',sys.argv[2],os.geteuid(),'mounted_drive_read_denied=true'); "
                 )
