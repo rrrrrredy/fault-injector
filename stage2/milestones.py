@@ -33,6 +33,18 @@ def archive_path(path):
     return Path(absolute)
 
 
+def is_worker_file(path):
+    path = path.absolute()
+    if not path.is_file():
+        return False
+    if os.name == "nt":
+        # An 8.3 TEMP alias can expand even when every component is a regular path.
+        return ".." not in path.parts and not any(
+            part.lstat().st_reparse_tag for part in (path, *path.parents)
+        )
+    return path.resolve() == path
+
+
 def write_closed(path, *, source=None, data=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".", suffix=".part", delete=False) as out:
@@ -137,14 +149,7 @@ class Archive:
         else:
             meta = create(target)
             for file in (target, store.side(target)):
-                if os.name == "nt":
-                    # An 8.3 TEMP alias can expand even when every component is a regular path.
-                    redirected = ".." in file.parts or any(
-                        part.lstat().st_reparse_tag for part in (file, *file.parents)
-                    )
-                else:
-                    redirected = file.resolve() != file
-                if redirected or not file.is_file():
+                if not is_worker_file(file):
                     raise ValueError("Worker output must be a regular file")
             h = store.digest(target)
             if store.sha(target) != h:

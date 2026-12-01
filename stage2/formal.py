@@ -13,7 +13,7 @@ import time
 from zipfile import ZipFile
 
 from . import colab_grpo as grpo, edit_ab, formal_report as report, formal_store as store, sandbox
-from .milestones import Archive, PHASES, inspect_phase, record_id, write_closed
+from .milestones import Archive, PHASES, inspect_phase, is_worker_file, record_id, write_closed
 from .state_store import open_state, record_step, snapshot
 
 ROOT = grpo.ROOT
@@ -283,7 +283,7 @@ def gpu_eval(work, run, role):
 
 def local_copy(path, target):
     # The producing process has exited. Only transport a regular file at the specified path.
-    if path.resolve() != path or not path.is_file() or store.side(path).resolve() != store.side(path):
+    if not is_worker_file(path) or not is_worker_file(store.side(path)):
         raise ValueError("Unexpected archive or checksum path from worker")
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
@@ -383,7 +383,7 @@ def finish_batches(arc, local, action, *, batch_size=10):
     """The host handles only opaque source IDs, signed ZIPs and aggregate results."""
     action("plan")
     plan = local / "plan.json"
-    if plan.resolve() != plan.absolute() or not plan.is_file():
+    if not is_worker_file(plan):
         raise ValueError("Invalid worker source inventory path")
     names = json.loads(plan.read_bytes())
     if names != sorted(set(names)) or any(
