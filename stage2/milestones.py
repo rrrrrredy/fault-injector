@@ -25,6 +25,14 @@ def record_id(record):
     return hashlib.sha256(encoded(record)).hexdigest()
 
 
+def archive_path(path):
+    """Content-addressed Drive paths also work on Windows hosts using the default MAX_PATH."""
+    absolute = os.path.abspath(path)
+    if os.name == "nt" and not absolute.startswith("\\\\?\\"):
+        absolute = "\\\\?\\UNC\\" + absolute[2:] if absolute.startswith("\\\\") else "\\\\?\\" + absolute
+    return Path(absolute)
+
+
 def write_closed(path, *, source=None, data=None):
     path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=path.parent, prefix=".", suffix=".part", delete=False) as out:
@@ -61,7 +69,7 @@ def inspect_phase(role, path):
 
 class Archive:
     def __init__(self, path, commit, mount=None):
-        self.path = Path(path)
+        self.path = archive_path(path)
         self.commit = commit
         self.mount = mount
         self.identity = {"format": 2, "commit": commit, "run": self.path.name, "dataset": TRAIN_REVISION}
@@ -83,7 +91,7 @@ class Archive:
             raise ValueError("A full frozen Git SHA is required")
         if mount is not None and not (mount.is_mount() and (mount / "MyDrive").is_dir()):
             raise OSError("Google Drive must be mounted before creating a run")
-        namespace = Path(root) / commit
+        namespace = archive_path(root) / commit
         namespace.mkdir(parents=True, exist_ok=True)
         existing = sorted(p for p in namespace.glob("run-*") if (p / "run.json").is_file())
         if existing and not fresh:
