@@ -32,6 +32,19 @@ TRAIN_HASHES = {
     "actor.zip": "a77a82a4535381c76ba5e659f5c63950bf4bd84bdd27501fb3ec31928e0d5a56",
     "grader.zip": "21af5d0297e299e4f16b273efa9c666f3db544113407e83152bbbc6465ee30a5",
 }
+EVAL_SEEDS = ("addict", "docopt")
+EVAL_HASHES = {
+    "actor.zip": "4bbd66960a1ab77233abfc521b7bdc81073af6b8bf628bbc941f034528cff5a3",
+    "grader.zip": "17b1670c6a52b8b8c3968b0a2cb0993f0833a6b6b7839fcb5fced44e719568a8",
+}
+
+
+def split_assets(split):
+    if split == "train":
+        return ("blinker", "ordered", "termcolor", "time"), TRAIN_HASHES
+    if split == "eval_unseen":
+        return EVAL_SEEDS, EVAL_HASHES
+    raise ValueError(f"Unknown frozen split {split}")
 
 
 @dataclass(frozen=True)
@@ -61,18 +74,23 @@ def actual_fingerprint(tree):
 
 
 def load_train(train):
+    return load_slices(train, "train")
+
+
+def load_slices(train, split):
     train = Path(train)
+    keys, hashes = split_assets(split)
     archives = {}
-    for name, expected in TRAIN_HASHES.items():
+    for name, expected in hashes.items():
         archives[name] = (train / name).read_bytes()
         if hashlib.sha256(archives[name]).hexdigest() != expected:
-            raise ValueError(f"Expected train/{name} from HF commit {TRAIN_REVISION}")
+            raise ValueError(f"Expected {split}/{name} from HF commit {TRAIN_REVISION}")
     seeds = {}
     with (
         ZipFile(BytesIO(archives["actor.zip"])) as actors,
         ZipFile(BytesIO(archives["grader.zip"])) as graders,
     ):
-        for key in ("blinker", "ordered", "termcolor", "time"):
+        for key in keys:
             prefix = key + "/"
             info = json.loads(graders.read(prefix + "source.json"))
             public, oracle = info["public_node"], info["oracle_node"]
@@ -186,7 +204,7 @@ def drive_roots(extra=()):
 def guard_mounts(extra=(), *, exempt=()):
     exempt = {Path(p).resolve() for p in exempt}
     for path in drive_roots(extra):
-        if path.is_dir() and os.access(path, os.R_OK) and path.resolve() not in exempt:
+        if os.access(path, os.R_OK) and path.is_dir() and path.resolve() not in exempt:
             raise PermissionError(f"Readable Drive path before candidate execution: {path}")
 
 
@@ -228,14 +246,14 @@ def write_files(root, files):
 
 class Pool:
     def __init__(
-        self, train, *, runtime, workers=WORKERS, timeout=12, drive_paths=(), exempt_drive_paths=()
+        self, train, *, runtime, workers=WORKERS, timeout=12, drive_paths=(), exempt_drive_paths=(), split="train"
     ):
         self.drive_paths = tuple(drive_paths)
         self.exempt_drive_paths = tuple(exempt_drive_paths)
         guard_mounts(self.drive_paths, exempt=self.exempt_drive_paths)
         if workers < 1 or timeout <= 0:
             raise ValueError("workers and timeout must be positive")
-        self.seeds = load_train(train)
+        self.seeds = load_train(train) if split == "train" else load_slices(train, split)
         self.timeout = timeout
         self.runtime = Path(runtime).resolve()
         parent = Path("/dev/shm") if sys.platform.startswith("linux") else None
@@ -253,7 +271,12 @@ class Pool:
         return self
 
     def __exit__(self, *_):
+        self.close()
+
+    def close(self):
         with self.lifecycle:
+            if self.closed:
+                return
             self.closed = True
             self.lifecycle.wait_for(lambda: self.active == 0)
         self.temp.cleanup()
@@ -326,10 +349,10 @@ class Pool:
         result["elapsed_ms"] = round((time.perf_counter() - start) * 1000, 2)
         return result
 
-    def baseline(self, seed_id):
+    def baseline(self, seed_id, *, nodes=None):
         seed = self.seeds[seed_id]
         with self.checkout(seed) as (tree, checks):
-            return execute(self.runtime, tree, checks, seed, timeout=self.timeout)
+            return execute(self.runtime, tree, checks, seed, timeout=self.timeout, nodes=nodes)
 
 
 def _verify(tree, checks, runtime, seed, diff, timeout, result):

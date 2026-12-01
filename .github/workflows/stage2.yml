@@ -1,4 +1,4 @@
-name: Stage 2 CPU foundation
+name: CPU foundation and Stage 3C verification
 on:
   push:
     branches: [main]
@@ -7,6 +7,7 @@ on:
       - 'notebooks/fi_stage2_gpu_smoke.ipynb'
       - 'notebooks/fi_stage3a_ab_gate.ipynb'
       - 'notebooks/fi_stage3b_sr_24.ipynb'
+      - 'notebooks/fi_stage3c_sr_100.ipynb'
       - 'stage1/**'
       - 'schemas/**'
       - 'materialize.py'
@@ -36,9 +37,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          public=$(mktemp -d /tmp/fi3c-frozen-XXXXXX)
+          chmod 755 "$public"
+          echo "FI_PUBLIC_TEST_TOOLS=$public" >> "$GITHUB_ENV"
+          for part in wasi train export-tools; do
+            mkdir "$public/$part"
+            ln -s "$public/$part" "$RUNNER_TEMP/$part"
+          done
           python -m pip install --disable-pip-version-check -r stage2/requirements-cpu.txt nbformat==5.10.4
           python -m stage2.sandbox prepare --runtime "$RUNNER_TEMP/wasi"
           python -m stage2.check prepare-train --train "$RUNNER_TEMP/train"
+          python -c "from pathlib import Path; from stage2.check import prepare_train; prepare_train(Path('$RUNNER_TEMP/eval_unseen'),split='eval_unseen')"
           python -m stage2.rewards prepare-export --tools "$RUNNER_TEMP/export-tools"
           python -m stage2.rewards prepare-export --tools "$RUNNER_TEMP/export-tools"
           "$RUNNER_TEMP/export-tools/venv/bin/python" -c "import importlib.util,pytest,pydantic,wasmtime; assert importlib.util.find_spec('pip') is None; print('Python 3.13 prepare-export twice, pip-free target OK')"
@@ -57,8 +66,15 @@ jobs:
               env -u FI_WORK_DIR python -m stage2.colab_grpo --mode mock-preflight | tee evidence/stage2-ubuntu/colab-standalone.json
               time -p python -m stage2.colab_grpo --mode mock-preflight | tee evidence/stage2-ubuntu/colab-preflight.json
               python -m stage2.colab_grpo --mode sr-preflight | tee evidence/stage2-ubuntu/sr-preflight.log
-              python -m unittest -v stage2.test_colab stage2.test_edit_ab stage2.test_sr24
+              python -m unittest -v stage2.test_colab stage2.test_edit_ab stage2.test_sr24 stage2.test_formal
             '
+      - name: Enforce the kernel permission boundary on a private Drive-shaped directory
+        run: |
+          fixture=$(mktemp -d /tmp/fi-formal-XXXXXX)
+          chmod 755 "$fixture"
+          cp -r stage2 schemas stage0.lock.json materialize.py "$fixture/"
+          cd "$fixture"
+          sudo env "PATH=$PATH" "$(command -v python)" -m stage2.test_formal_isolation "$FI_PUBLIC_TEST_TOOLS"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: stage2-ubuntu-cpu
@@ -69,3 +85,26 @@ jobs:
             evidence/stage2-ubuntu/sr-preflight.log
             evidence/stage2-ubuntu/export/receipt.json
           if-no-files-found: error
+  resume:
+    name: Real Trainer CPU resume from step 50
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - name: Install disposable CPU-only numerical acceptance dependencies
+        run: |
+          python -m pip install 'torch==2.9.1+cpu' --extra-index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'transformers==5.17.0' 'peft==0.22.0' 'accelerate==1.16.0'
+      - name: Compare continuous and archived/resumed parameters and next random draws
+        env:
+          HF_HUB_OFFLINE: '1'
+          HF_HUB_DISABLE_TELEMETRY: '1'
+        run: |
+          export FI_TRAIN_DIR="$RUNNER_TEMP/train"
+          python -m stage2.check prepare-train --train "$FI_TRAIN_DIR"
+          python -m stage2.test_formal_trainer

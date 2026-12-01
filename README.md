@@ -1,5 +1,13 @@
 # Fault-Injector
 
+## Stage 3C 单臂 100 步与未见家族配对评估
+
+在 Colab Latest 选择一张 G4、A100 或 H100，点“全部运行”。首格校验冻结标签、源码和两套分割的摘要，在 WASI 中逐项执行 addict 与 docopt 的公开和隐藏健康测试。前四格均使用 Colab 本地磁盘。末格首次挂载个人 Drive 时，Google 可能要求确认授权。[打开 Stage 3C Notebook](https://colab.research.google.com/github/rrrrrredy/fault-injector/blob/stage3c-sr100-v1/notebooks/fi_stage3c_sr_100.ipynb)
+
+训前 Base 与从归档重载的 Step 100 LoRA 在两个未见家族各采 32 条，逐组配对提示、随机种子、采样参数和后端。训练进程只读取四个训练家族，按固定顺序完成 100 步、400 条采样。第 50 步关闭候选池，保存适配器、优化器、调度器、Trainer、RNG、数据游标及 SQLite 快照，再由新进程从第 51 步继续。直到末格首次归档之前，Colab 回收整台虚机会连同本地检查点一起清除。
+
+末格先向 `fault_injector_2026/stage3c/` 上传两个检查点、两份评估快照及运行回执，读回校验后才逐一复核全量去重正例。执行复核的进程无权访问私人 Drive。第二次读回核对每一份 Factory 与 RunCase 证据，输出每 25 步的训练分布和两家族等权的泛化结果。主指标分母固定为每个模型、每个家族 32 条，只计击穿隐藏断言且独立导出通过的采样。按上一轮 G4 机时为本次会话预留 21 CU。
+
 ## Stage 3B 单臂 SEARCH/REPLACE 验证
 
 在 Colab Latest 选择 A100、G4 或 H100，点“全部运行”。固定的 4-bit Qwen3-14B 基座新建 LoRA，按 blinker、ordered、termcolor、time 轮转六次，每步 4 条，共 24 步、96 条。允许自然 EOS，生成上限 5,120 tokens，整卡预算为每 200 ms 采样不超过 40,960 MiB。[打开 Stage 3B Notebook](https://colab.research.google.com/github/rrrrrredy/fault-injector/blob/stage3b-sr24-v1/notebooks/fi_stage3b_sr_24.ipynb)

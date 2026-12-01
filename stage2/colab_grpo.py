@@ -38,15 +38,16 @@ SYSTEM = (
 )
 
 
-def actor_rows(actor, *, arm=None):
+def actor_rows(actor, *, arm=None, split="train"):
     """This boundary has access to the actor file alone, including its published task and public tests."""
     data = Path(actor).read_bytes()
-    if hashlib.sha256(data).hexdigest() != sandbox.TRAIN_HASHES["actor.zip"]:
-        raise ValueError("Unrecognized train/actor.zip")
+    seeds, hashes = sandbox.split_assets(split)
+    if hashlib.sha256(data).hexdigest() != hashes["actor.zip"]:
+        raise ValueError(f"Unrecognized {split}/actor.zip")
     start, end = "<|im_start|>user\n", "<|im_end|>\n<|im_start|>assistant\n"
     rows = []
     with ZipFile(BytesIO(data)) as archive:
-        for seed in SEEDS:
+        for seed in seeds:
             rendered = archive.read(seed + "/prompt.txt").decode("utf-8")
             if not rendered.startswith(start) or not rendered.endswith(end):
                 raise ValueError(f"Unexpected frozen actor template for {seed}")
@@ -391,7 +392,15 @@ def run_gpu(mode, work):
     return metered_worker(command, meter, work / (mode + "_receipt.json"), run / "worker.json", receipt)
 
 
-def train_worker(mode, run):
+def load_base(loader, weights, torch, use_vllm, fraction):
+    return loader.from_pretrained(
+        model_name=weights, use_exact_model_name=True, max_seq_length=MAX_LENGTH,
+        dtype=torch.bfloat16, load_in_4bit=True, fast_inference=use_vllm,
+        max_lora_rank=32, gpu_memory_utilization=fraction,
+    )
+
+
+def train_worker(mode, run, *, end_step=None, resume_archive=None):
     import torch
 
     device = gpu_inventory()
@@ -406,16 +415,27 @@ def train_worker(mode, run):
     from trl import GRPOConfig, GRPOTrainer
 
     work = run.parent
+    formal = mode == "sr-100"
+    if formal:
+        from . import formal_store
+        if end_step not in (50, 100) or (end_step == 100) != bool(resume_archive):
+            raise ValueError("Formal training requires two full-horizon optimizer segments")
+    horizon = 100 if formal else RUN_STEPS[mode]
+    stop = end_step if formal else horizon
+    resume = None
+    if resume_archive:
+        resume, db = formal_store.unpack_checkpoint(resume_archive, run / "resume", 50)
+        db.replace(run / "run.sqlite")
     runtime = json.loads((work / "colab-runtime.json").read_bytes())
     if runtime["torch"] != str(torch.__version__):
         raise RuntimeError("GPU worker PyTorch differs from the native Colab installation")
     use_vllm = runtime["generation_backend"] == "vllm"
     engine_fraction = 0.58 * min(1.0, GPU_BUDGET_MIB / device["gpu_total_mib"])
     receipt = dict(runtime)
-    model_id, revision = MODELS[mode]
-    weights = snapshot_download(model_id, revision=revision, token=False)
+    model_id, revision = MODELS["calibrate-14b" if formal else mode]
+    weights = runtime["weights"] if formal else snapshot_download(model_id, revision=revision, token=False)
     calibration = mode == "calibrate-14b"
-    arm = mode if mode in edit_ab.EDIT_STEPS else None
+    arm = edit_ab.SR24 if formal else (mode if mode in edit_ab.EDIT_STEPS else None)
     if arm:
         set_seed(edit_ab.RANDOM_SEED)
     pending = []
@@ -467,7 +487,7 @@ def train_worker(mode, run):
                     longest_completion, *(r["result"]["completion_tokens"] for r in pending)
                 )
                 steps_with_reward_spread += len({r["result"]["reward"] for r in pending}) > 1
-                if candidate is None and not calibration and mode != edit_ab.SR24:
+                if candidate is None and not calibration and not formal and mode != edit_ab.SR24:
                     candidate = next((r for r in pending if r["result"]["reward"] > 0), None)
                 metadata = {"model": model_id, "revision": revision}
                 if arm:
@@ -482,20 +502,14 @@ def train_worker(mode, run):
                     metadata=metadata,
                 )
                 pending.clear()
-                if state.global_step % 10 == 0 and state.global_step < RUN_STEPS[mode]:
+                if formal and state.global_step == stop:
+                    pool.close()
+                    control.should_save = control.should_training_stop = True
+                elif not formal and state.global_step % 10 == 0 and state.global_step < horizon:
                     snapshot(con, run / (mode + ".zip"))
 
         torch.cuda.reset_peak_memory_stats()
-        model, tokenizer = FastLanguageModel.from_pretrained(
-            model_name=weights,
-            use_exact_model_name=True,
-            max_seq_length=MAX_LENGTH,
-            dtype=torch.bfloat16,
-            load_in_4bit=True,
-            fast_inference=use_vllm,
-            max_lora_rank=32,
-            gpu_memory_utilization=engine_fraction,
-        )
+        model, tokenizer = load_base(FastLanguageModel, weights, torch, use_vllm, engine_fraction)
         model = FastLanguageModel.get_peft_model(
             model,
             r=32,
@@ -523,7 +537,7 @@ def train_worker(mode, run):
             per_device_train_batch_size=1,
             gradient_accumulation_steps=GROUP,
             num_generations=GROUP,
-            max_steps=RUN_STEPS[mode],
+            max_steps=horizon,
             learning_rate=5e-6,
             bf16=True,
             use_vllm=use_vllm,
@@ -534,7 +548,8 @@ def train_worker(mode, run):
             generation_kwargs=generation_options(use_vllm, calibration),
             mask_truncated_completions=False,
             report_to="none",
-            save_strategy="no",
+            save_strategy="steps" if formal else "no",
+            **({"save_steps": 50, "save_only_model": False} if formal else {}),
             logging_steps=1,
             **(
                 {"seed": edit_ab.RANDOM_SEED, "data_seed": edit_ab.RANDOM_SEED, "shuffle_dataset": False}
@@ -556,18 +571,18 @@ def train_worker(mode, run):
             raise RuntimeError("TRL did not reuse the Unsloth inference engine")
         torch.cuda.synchronize()
         started = time.monotonic()
-        trainer.train()
+        trainer.train(resume_from_checkpoint=str(resume) if resume else None)
         torch.cuda.synchronize()
         train_seconds = time.monotonic() - started
         cursor = cursor_state(con)
         if (
             pending
-            or cursor["steps"] != {mode: RUN_STEPS[mode]}
-            or trainer.state.global_step != RUN_STEPS[mode]
-            or cursor["rollouts"] != RUN_STEPS[mode] * GROUP
+            or cursor["steps"] != {mode: stop}
+            or trainer.state.global_step != stop
+            or cursor["rollouts"] != stop * GROUP
         ):
             raise RuntimeError(f"Incomplete optimizer steps: {cursor}")
-        if arm:
+        if arm and not formal:
             receipt.update(
                 experiment=edit_ab.summarize(con, arm),
                 random_seed=edit_ab.RANDOM_SEED,
@@ -575,6 +590,12 @@ def train_worker(mode, run):
                 natural_eos=True,
             )
         snapshot(con, run / (mode + ".zip"))
+    if formal:
+        formal_store.pack_checkpoint(run / "trainer" / f"checkpoint-{stop}", run / (mode + ".zip"),
+                                     run / f"step-{stop}.zip", stop)
+        receipt.update(base_revision=revision, optimizer_horizon=100, random_seed=edit_ab.RANDOM_SEED,
+                       lora_seed=3407, natural_eos=True, resumed_from_sha256=(
+                           formal_store.digest(resume_archive) if resume_archive else None))
     receipt.update(
         optimizer_steps=trainer.state.global_step,
         rollouts=cursor["rollouts"],
@@ -589,7 +610,7 @@ def train_worker(mode, run):
         sandbox_sec=round(groups_timed, 3),
     )
     receipt["case_status"] = "not_requested" if calibration else "no_verified_candidate"
-    if mode == edit_ab.SR24:
+    if mode == edit_ab.SR24 or formal:
         receipt["case_status"] = "pending_cpu_review"
     if candidate:
         case = export_case(

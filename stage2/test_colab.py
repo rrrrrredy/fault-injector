@@ -105,13 +105,13 @@ class ColabContract(unittest.TestCase):
 
     def check_release_cell(self, book, ref):
         # Exercise the actual bootstrap. Historical notebooks keep their published tag.
-        cell = book.cells[0].source.split("from stage2.colab_assets import prepare")[0]
+        cell = book.cells[0].source.split("sys.path.insert(0, str(repo))")[0]
         with tempfile.TemporaryDirectory() as temp:
             mirror = Path(temp) / "mirror.git"
             subprocess.run(["git", "clone", "--quiet", "--bare", str(ROOT), str(mirror)], check=True)
             tag = "refs/tags/" + ref
             found = subprocess.run(["git", "-C", str(mirror), "show-ref", "--verify", "--quiet", tag])
-            if found.returncode == 1 and ref == "stage3b-sr24-v1":
+            if found.returncode == 1 and ref == "stage3c-sr100-v1":
                 subprocess.run(["git", "-C", str(mirror), "update-ref", tag, "HEAD"], check=True)
             else:
                 found.check_returncode()

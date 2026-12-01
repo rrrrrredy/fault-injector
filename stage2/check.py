@@ -23,7 +23,9 @@ from .state_store import open_state, record_step, snapshot, restore, cursor_stat
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def prepare_train(destination):
+def prepare_train(destination, *, split="train"):
+    from .sandbox import split_assets
+    split_assets(split)
     sys.path.insert(0, str(ROOT / "stage1"))
     from build import selected_test, zip_files
     from corpus import json_bytes, slug
@@ -31,7 +33,7 @@ def prepare_train(destination):
     rows = json.loads((ROOT / "stage1/manifest.json").read_bytes())["repositories"]
     lock = json.loads((ROOT / "stage1/fingerprints.json").read_bytes())
     actors, graders = {}, {}
-    for row in (r for r in rows if r["split"] == "train"):
+    for row in (r for r in rows if r["split"] == split):
         url = f"https://codeload.github.com/{slug(row)}/zip/{row['commit_sha']}"
         with urlopen(url, timeout=60) as response, ZipFile(BytesIO(response.read())) as upstream:
             key = row["slice_id"]

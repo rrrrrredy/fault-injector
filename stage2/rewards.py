@@ -72,7 +72,7 @@ def prepare_export(tools):
     prepare_tools(tools, (next(line for line in pin if line.startswith("wasmtime==")),))
 
 
-def export_case(train, seed_id, completion, *, runtime, tools, out):
+def export_case(train, seed_id, completion, *, runtime, tools, out, split="train"):
     """Repeat verification, materialize base/two variants with Factory, validate and return the receipt."""
     out, tools = Path(out).resolve(), Path(tools).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -102,12 +102,13 @@ def export_case(train, seed_id, completion, *, runtime, tools, out):
         str(Path(runtime).resolve()),
         str(cli),
         str(out),
+        split,
     ]
     subprocess.run(argv, input=completion.encode("utf-8"), cwd=ROOT, env=env, check=True)
     return json.loads((out / "receipt.json").read_bytes())
 
 
-def _export(train, seed_id, runtime, cli, out, completion):
+def _export(train, seed_id, runtime, cli, out, completion, split="train"):
     from materialize import EvidenceFactory, write_json
     from workflow_environment_factory.content_store import ContentStore
     from workflow_environment_factory.engine import ProcessResult
@@ -116,7 +117,8 @@ def _export(train, seed_id, runtime, cli, out, completion):
     from workflow_environment_factory.protocol import ProtocolValidator
     from workflow_environment_factory.store import FactoryStore
 
-    with Pool(train, runtime=runtime, workers=1) as pool:
+    dataset_url = f"https://huggingface.co/datasets/RedinGhost/fi-python-seeds-v1/tree/{TRAIN_REVISION}/{split}"
+    with Pool(train, runtime=runtime, workers=1, split=split) as pool:
         observation = evaluate(pool, seed_id, completion)
         seed = pool.seeds[seed_id]
     if observation["reward"] <= 0:
@@ -170,9 +172,7 @@ def _export(train, seed_id, runtime, cli, out, completion):
             repository_path=str(repo),
             base_revision=fault,
             solution_revision=fixed,
-            external_ref="https://huggingface.co/datasets/RedinGhost/fi-python-seeds-v1/tree/"
-            + TRAIN_REVISION
-            + "/train",
+            external_ref=dataset_url,
             title_template="Reproduce the " + seed_id + " functional regression with hash seed {value}",
             goal_template="Restore the frozen assertions with PYTHONHASHSEED={value}.",
             completion_summary="The selected original test nodes pass.",
@@ -231,6 +231,7 @@ def _export(train, seed_id, runtime, cli, out, completion):
                 "hf_revision": TRAIN_REVISION,
                 "hash_seed": case.variable_value,
                 "execution_engine": GuestEngine.name,
+                "dataset_url": dataset_url,
             }
             doc["environment"]["summary"] = (
                 "Frozen functional fixture evaluated with capability-isolated WASI CPython 3.13.7."
@@ -270,6 +271,7 @@ def _export(train, seed_id, runtime, cli, out, completion):
         out / "receipt.json",
         dict(
             seed_id=seed_id,
+            split=split,
             hf_revision=TRAIN_REVISION,
             source_id=source,
             source_count=1,
@@ -294,6 +296,7 @@ if __name__ == "__main__":
             Path(sys.argv[5]),
             Path(sys.argv[6]),
             sys.stdin.buffer.read().decode("utf-8"),
+            sys.argv[7] if len(sys.argv) > 7 else "train",
         )
     else:
         parser = argparse.ArgumentParser()
