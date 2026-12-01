@@ -1,5 +1,23 @@
 # Fault-Injector
 
+## Stage 3B 单臂 SEARCH/REPLACE 验证
+
+在 Colab Latest 选择 A100、G4 或 H100，点“全部运行”。固定的 4-bit Qwen3-14B 基座新建 LoRA，按 blinker、ordered、termcolor、time 轮转六次，每步 4 条，共 24 步、96 条。允许自然 EOS，生成上限 5,120 tokens，整卡预算为每 200 ms 采样不超过 40,960 MiB。[打开 Stage 3B Notebook](https://colab.research.google.com/github/rrrrrredy/fault-injector/blob/stage3b-sr24-v1/notebooks/fi_stage3b_sr_24.ipynb)
+
+模型从公开提示复制允许的源码路径，在唯一闭合的围栏内提交一组完整的 SEARCH/REPLACE 标记。围栏标签可任意填写或留空。宿主逐行精确匹配一次原文，保留缩进。原文和替换文本相同计为 `noop_edit`，得 −1。应用后的评分仍使用冻结的 WASI 沙盒和 −1、0、+1 奖励。
+
+训练进程退出后，第三格在本地盘恢复 SQLite 快照，将全部 +1 按种子和实际补丁字节去重，每个不同来源都独立通过 Factory 三态验收和三个同源 Case 的 RunCase 语义校验。第四格才挂载 Drive，向 `fault_injector_2026/stage3b/` 写入快照及证据包，读回复算各项计数和平均步时，逐个核对 SQLite 来源与归档 Case。晋级 100 步只签发判断结果。实际启动后续训练需要另行安排。
+
+| 100 步晋级指标 | 24 步最低计数 |
+|---|---:|
+| 组内奖励有差异 | 19 / 24 组 |
+| 含 +1 | 10 / 24 组 |
+| 成功应用 | 58 / 96 条 |
+| 严格正例 | 22 / 96 条 |
+| 独立复核正例覆盖的训练家族 | 2 / 4 个 |
+
+前四项严格超过 3A 正式在线结果和 SR 改标签后的离线密度。四个冻结切片各属一个家族。回执另列去重应用补丁数、去重正例数、正例来源 ID 和 CPU 导出耗时。全部去重来源均有独立证据，且五项全部达线时，`promotion_100` 为真。
+
 ## Stage 3A 14B 编辑契约 A/B
 
 在 Colab Latest 选一张 G4、H100 或 A100，打开启动页后点“全部运行”。第一格校验发布标签与源码摘要，准备四个冻结训练切片、WASI 和导出工具，用同一条合成功能回归实测两种编辑格式及 Factory/RunCase 导出。Python 3.13 的工具环境由宿主 pip 安装依赖，支持缺少 ensurepip 的镜像。[打开 Stage 3A Notebook](https://colab.research.google.com/github/rrrrrredy/fault-injector/blob/stage3a-ab-v1/notebooks/fi_stage3a_ab_gate.ipynb)

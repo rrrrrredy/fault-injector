@@ -25,8 +25,8 @@ MODELS = {
     "smoke-4b": ("unsloth/Qwen3-4B-unsloth-bnb-4bit", "bbe12ebf9362b3bcbf44e826e4c98910f2c02e72"),
     "calibrate-14b": ("unsloth/Qwen3-14B-unsloth-bnb-4bit", "46105e245750aad3be7fd1d81c21cb03a0e438ed"),
 }
-MODELS.update(dict.fromkeys(edit_ab.ARMS, MODELS["calibrate-14b"]))
-RUN_STEPS = MODES | edit_ab.ARMS
+MODELS.update(dict.fromkeys(edit_ab.EDIT_STEPS, MODELS["calibrate-14b"]))
+RUN_STEPS = MODES | edit_ab.EDIT_STEPS
 MAX_LENGTH, COMPLETION = 16384, 5120
 GPU_BUDGET_MIB = 40960
 GPU_PACKAGES = ("torch", "unsloth", "vllm", "trl", "datasets", "transformers")
@@ -140,7 +140,7 @@ def score_group(pool, seeds, completions, token_ids, prompt_lengths, *, arm=None
                 observation["stop_reason"] = "length" if len(ids) == COMPLETION else "early_stop"
         observation.update(prompt_tokens=length, completion_tokens=len(ids))
         row = {"seed": seed, "completion": text, "result": observation}
-        if arm is not None and observation["reward"] > 0:
+        if arm in edit_ab.ARMS and observation["reward"] > 0:
             row["verified_diff"] = diff
         rows.append(row)
     return rows
@@ -209,8 +209,8 @@ def mock_preflight(work=None):
     }
 
 
-def ab_preflight(work):
-    """Use a known unit-conversion fixture to check both arm adapters and the real export tools."""
+def ab_preflight(work, *, single_sr=False):
+    """Verify the selected edit contract and the real export tools with a known unit-conversion fixture."""
     from .check import difference
 
     result = mock_preflight(work)
@@ -223,22 +223,27 @@ def ab_preflight(work):
             "arm_diff": "```diff\n" + canonical + "```",
             "arm_sr": f"```search_replace\n{seed.module}\n<<<<<<< SEARCH\n{old}\n=======\n{new}\n>>>>>>> REPLACE\n```",
         }
+        if single_sr:
+            samples = {edit_ab.SR24: samples["arm_sr"].replace("```search_replace", "```python", 1)}
         rewards = {}
         for arm, edit in samples.items():
             (row,) = score_group(
                 pool, ["time"], ["<think>fixture</think>\n" + edit], [[7]], [1], arm=arm, eos_ids=(7,)
             )
             rewards[arm] = row["result"]["reward"]
-            if rewards[arm] != 1.0 or row["verified_diff"] != canonical:
+            observed_diff = row["result"].get("applied_diff") if single_sr else row.get("verified_diff")
+            if rewards[arm] != 1.0 or observed_diff != canonical:
                 raise RuntimeError(f"{arm} failed the frozen functional edit preflight: {row['result']}")
-    # The two adapters produced byte-identical patches; one independent Factory export suffices.
+    # Export the same canonical patch once, apart from training data.
     with tempfile.TemporaryDirectory(prefix="fi-ab-preflight-") as tmp:
         receipt = export_case(work / "train", "time", canonical, runtime=work / "wasi",
                               tools=work / "export-tools", out=Path(tmp))
     if receipt["rci_exit"] != 0 or receipt["source_count"] != 1 or len(receipt["cases"]) != 3:
-        raise RuntimeError("Stage 3A preflight did not complete the frozen export chain")
-    return dict(result, mode="ab-preflight", rewards=rewards, rci_exit=receipt["rci_exit"],
-                source_count=receipt["source_count"], case_count=len(receipt["cases"]))
+        raise RuntimeError("Edit preflight did not complete the frozen export chain")
+    return dict(
+        result, mode="sr-preflight" if single_sr else "ab-preflight", rewards=rewards,
+        rci_exit=receipt["rci_exit"], source_count=receipt["source_count"], case_count=len(receipt["cases"]),
+    )
 
 
 def _gpu_model(name):
@@ -410,7 +415,7 @@ def train_worker(mode, run):
     model_id, revision = MODELS[mode]
     weights = snapshot_download(model_id, revision=revision, token=False)
     calibration = mode == "calibrate-14b"
-    arm = mode if mode in edit_ab.ARMS else None
+    arm = mode if mode in edit_ab.EDIT_STEPS else None
     if arm:
         set_seed(edit_ab.RANDOM_SEED)
     pending = []
@@ -462,7 +467,7 @@ def train_worker(mode, run):
                     longest_completion, *(r["result"]["completion_tokens"] for r in pending)
                 )
                 steps_with_reward_spread += len({r["result"]["reward"] for r in pending}) > 1
-                if candidate is None and not calibration:
+                if candidate is None and not calibration and mode != edit_ab.SR24:
                     candidate = next((r for r in pending if r["result"]["reward"] > 0), None)
                 metadata = {"model": model_id, "revision": revision}
                 if arm:
@@ -584,6 +589,8 @@ def train_worker(mode, run):
         sandbox_sec=round(groups_timed, 3),
     )
     receipt["case_status"] = "not_requested" if calibration else "no_verified_candidate"
+    if mode == edit_ab.SR24:
+        receipt["case_status"] = "pending_cpu_review"
     if candidate:
         case = export_case(
             work / "train",
@@ -601,15 +608,21 @@ def train_worker(mode, run):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["mock-preflight", "ab-preflight", *RUN_STEPS], required=True)
+    parser.add_argument(
+        "--mode", choices=["mock-preflight", "ab-preflight", "sr-preflight", *RUN_STEPS], required=True
+    )
     args = parser.parse_args()
     work = os.getenv("FI_WORK_DIR")
     if args.mode == "mock-preflight":
         result = mock_preflight(Path(work) if work else None)
     elif args.mode == "ab-preflight":
         result = ab_preflight(Path(work or "/content/work_fi_stage3a"))
+    elif args.mode == "sr-preflight":
+        result = ab_preflight(Path(work or "/content/work_fi_stage3b"), single_sr=True)
     else:
         default = "/content/work_fi_stage3a" if args.mode in edit_ab.ARMS else "/content/work_fi"
+        if args.mode == edit_ab.SR24:
+            default = "/content/work_fi_stage3b"
         result = run_gpu(args.mode, Path(work or default))
     print(json.dumps(result, ensure_ascii=True), flush=True)
 

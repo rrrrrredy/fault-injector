@@ -1,10 +1,15 @@
-"""Stage 3A edit formats and measurements for the four frozen functional slices."""
+"""Edit formats and measurements for the four frozen functional slices."""
 
 from collections import Counter
 import difflib
+import hashlib
 import json
+import re
 
 ARMS = {"arm_diff": 8, "arm_sr": 8}
+SR24 = "sr-24"
+SR_RUN = {SR24: 24}
+EDIT_STEPS = ARMS | SR_RUN
 SEEDS = ("blinker", "ordered", "termcolor", "time")
 GROUP = 4
 RANDOM_SEED = 42
@@ -30,6 +35,10 @@ FORMATS = {
     "Then put <<<<<<< SEARCH, the original complete lines, =======, the replacement lines, "
     "and >>>>>>> REPLACE on their own lines. Copy indentation exactly and select an original "
     "block that occurs exactly once.",
+    SR24: "Return one fenced code block. Copy one path verbatim from Allowed business source paths "
+    "as its first line. Use <<<<<<< SEARCH, ======= and >>>>>>> REPLACE once each on separate lines. "
+    "Copy complete, unique SEARCH lines from that file, including their exact indentation. Write "
+    "different REPLACE lines that change the stated business behavior. An identical replacement earns -1.",
 }
 
 
@@ -37,6 +46,29 @@ class EditError(ValueError):
     def __init__(self, stage, detail):
         super().__init__(detail)
         self.stage, self.detail = stage, detail
+
+
+def sr_fence_body(lines):
+    """Accept any Markdown info string. The closing fence must match its opener."""
+    opening = None
+    body = None
+    for i, line in enumerate(lines):
+        mark = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line)
+        if not mark:
+            continue
+        fence, tail = mark.groups()
+        if opening is not None:
+            start, delimiter = opening
+            if fence[0] == delimiter[0] and len(fence) >= len(delimiter) and not tail.strip():
+                body = lines[start + 1 : i]
+                opening = None
+        elif fence[0] != "`" or "`" not in tail:
+            if body is not None:
+                raise EditError("extract_fail", "expected_one_closed_fence")
+            opening = (i, fence)
+    if body is None or opening is not None:
+        raise EditError("extract_fail", "expected_one_closed_fence")
+    return body
 
 
 def parse_edit(arm, completion, files):
@@ -47,21 +79,26 @@ def parse_edit(arm, completion, files):
     if not closed or before.count("<think>") > 1 or "<think>" in after:
         raise EditError("unclosed_think", "missing_or_nested_close")
     lines = after.split("\n")
-    fences = [i for i, line in enumerate(lines) if line.lstrip().startswith(("```", "~~~"))]
-    if len(fences) != 2 or lines[fences[-1]].strip() != "```" or "</think>" in after:
+    if "</think>" in after:
         raise EditError("extract_fail", "expected_one_closed_fence")
-    left, right = fences
-    label = lines[left].strip()
-    body = lines[left + 1 : right]
+    if arm == SR24:
+        body = sr_fence_body(lines)
+    else:
+        fences = [i for i, line in enumerate(lines) if line.lstrip().startswith(("```", "~~~"))]
+        if len(fences) != 2 or lines[fences[-1]].strip() != "```":
+            raise EditError("extract_fail", "expected_one_closed_fence")
+        left, right = fences
+        label = lines[left].strip()
+        body = lines[left + 1 : right]
     if arm == "arm_diff":
         if label not in ("```diff", "```patch") or not body:
             raise EditError("extract_fail", "expected_diff_fence")
         if not body[0].startswith(("diff --git ", "--- ")):
             raise EditError("git_parse_fail", "missing_unified_header")
         return "\n".join(body) + "\n"
-    if arm != "arm_sr":
+    if arm not in ("arm_sr", SR24):
         raise ValueError(f"Unknown edit arm {arm}")
-    if label != "```search_replace" or len(body) < 5:
+    if (arm == "arm_sr" and label != "```search_replace") or len(body) < 5:
         raise EditError("extract_fail", "expected_search_replace_fence")
     path, markers = body[0], ("<<<<<<< SEARCH", "=======", ">>>>>>> REPLACE")
     if body[1] != markers[0] or body[-1] != markers[2] or any(body[1:].count(m) != 1 for m in markers):
@@ -70,6 +107,8 @@ def parse_edit(arm, completion, files):
         raise EditError("path_violation", "unlisted_path")
     split = body.index(markers[1], 2)
     old, replacement = body[2:split], body[split + 1 : -1]
+    if arm == SR24 and old and old == replacement:
+        raise EditError("noop_edit", "identical_search_replace")
     if not old or old == replacement:
         raise EditError("extract_fail", "empty_search_or_unchanged_edit")
     original = files[path].decode("utf-8")
@@ -95,7 +134,7 @@ def parse_edit(arm, completion, files):
 
 
 def assess(arm, pool, seed, completion):
-    from .rewards import evaluate
+    from .rewards import evaluate, extract_diff
 
     try:
         diff = parse_edit(arm, completion, pool.seeds[seed].files)
@@ -104,11 +143,19 @@ def assess(arm, pool, seed, completion):
         result.update(edit_stage=error.stage, edit_detail=error.detail)
         return result, ""
     result = evaluate(pool, seed, diff)
+    if arm == SR24 and result["applied"]:
+        # Preserve the exact diff consumed by the frozen evaluator for CPU export and readback.
+        result["applied_diff"] = extract_diff(diff)
     stage = {"format": "git_parse_fail", "path": "path_violation", "apply": "apply_fail"}.get(
         result["reason"], result["reason"]
     )
     result.update(edit_stage=stage, edit_detail="")
     return result, diff
+
+
+def patch_id(seed, diff):
+    """The source ID in the frozen Factory exporter is SHA-256(seed, NUL, UTF-8 diff)."""
+    return hashlib.sha256(seed.encode() + b"\x00" + diff.encode()).hexdigest()
 
 
 def check_group(step, seeds):
@@ -121,7 +168,10 @@ def check_group(step, seeds):
 def summarize(con, arm):
     """Recompute the experiment from completed SQLite groups, also after Drive readback."""
     stages, details, stops, groups, scores = Counter(), Counter(), Counter(), Counter(), Counter()
-    funnel = dict.fromkeys((*FAILURES, *MILESTONES), 0)
+    failures = (*FAILURES, "noop_edit") if arm == SR24 else FAILURES
+    funnel = dict.fromkeys((*failures, *MILESTONES), 0)
+    applied_ids, positive_sources = set(), {}
+    positive_groups = 0
     durations = []
     spread = 0
     for step, metadata in con.execute(
@@ -132,11 +182,11 @@ def summarize(con, arm):
         ).fetchall()
         groups[check_group(step, [seed for seed, _ in rows])] += 1
         rewards = []
-        for _, payload in rows:
+        for seed, payload in rows:
             r = json.loads(payload)
             stage = r["edit_stage"]
             stages[stage] += 1
-            if stage in FAILURES:
+            if stage in failures:
                 funnel[stage] += 1
             if r["edit_detail"]:
                 details[r["edit_detail"]] += 1
@@ -146,11 +196,22 @@ def summarize(con, arm):
             scores[str(r["reward"])] += 1
             stops[r["stop_reason"]] += 1
             rewards.append(r["reward"])
+            if arm == SR24:
+                if r["reward"] > 0 and not r["applied"]:
+                    raise ValueError("A positive rollout must have an applied patch")
+                if r["applied"]:
+                    source = patch_id(seed, r["applied_diff"])
+                    applied_ids.add(source)
+                    if r["reward"] > 0:
+                        positive_sources[source] = seed
         spread += len(set(rewards)) > 1
+        positive_groups += any(v > 0 for v in rewards)
+        if step != len(durations) + 1:
+            raise ValueError(f"Missing optimizer step before {step}")
         durations.append(json.loads(metadata)["step_seconds"])
-    if len(durations) != ARMS[arm] or min(durations) <= 0:
+    if len(durations) != EDIT_STEPS[arm] or min(durations) <= 0:
         raise ValueError(f"Incomplete experiment or missing timing for {arm}")
-    return dict(
+    report = dict(
         funnel=funnel,
         outcomes=dict(stages),
         details=dict(details),
@@ -160,8 +221,19 @@ def summarize(con, arm):
         total_groups=len(durations),
         groups_per_seed=dict(groups),
         mean_step_seconds=round(sum(durations) / len(durations), 3),
-        gate_passed=bool(funnel["applied_ok"] and spread),
     )
+    if arm == SR24:
+        report.update(
+            total_rollouts=sum(scores.values()),
+            positive_groups=positive_groups,
+            unique_applied_patches=len(applied_ids),
+            unique_positive_patches=len(positive_sources),
+            positive_seeds=sorted(set(positive_sources.values())),
+            positive_sources=positive_sources,
+        )
+    else:
+        report["gate_passed"] = bool(funnel["applied_ok"] and spread)
+    return report
 
 
 def comparison(checked):

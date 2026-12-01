@@ -85,6 +85,24 @@ class ColabContract(unittest.TestCase):
         self.assertNotIn("input(", text)
         self.check_release_cell(book, "stage3a-ab-v1")
 
+    def test_sr24_notebook(self):
+        from nbformat import reads, validate
+
+        text = (ROOT / "notebooks/fi_stage3b_sr_24.ipynb").read_text(encoding="utf-8")
+        book = reads(text, as_version=4)
+        validate(book)
+        self.assertEqual(len(book.cells), 4)
+        for cell, token in zip(book.cells, ("sr-preflight", "sr-24", "collect_outputs", "copy_and_verify"), strict=True):
+            self.assertFalse(cell.outputs)
+            compile(cell.source, cell.id, "exec")
+            self.assertIn(token, cell.source)
+        self.assertIn("drive.mount", book.cells[3].source)
+        self.assertIn("fault_injector_2026/stage3b", book.cells[3].source)
+        self.assertNotIn("drive.mount", "".join(c.source for c in book.cells[:3]))
+        self.assertNotIn("runtime_version", text)
+        self.assertNotIn("input(", text)
+        self.check_release_cell(book, "stage3b-sr24-v1")
+
     def check_release_cell(self, book, ref):
         # Exercise the actual bootstrap. Historical notebooks keep their published tag.
         cell = book.cells[0].source.split("from stage2.colab_assets import prepare")[0]
@@ -93,7 +111,7 @@ class ColabContract(unittest.TestCase):
             subprocess.run(["git", "clone", "--quiet", "--bare", str(ROOT), str(mirror)], check=True)
             tag = "refs/tags/" + ref
             found = subprocess.run(["git", "-C", str(mirror), "show-ref", "--verify", "--quiet", tag])
-            if found.returncode == 1 and ref == "stage3a-ab-v1":
+            if found.returncode == 1 and ref == "stage3b-sr24-v1":
                 subprocess.run(["git", "-C", str(mirror), "update-ref", tag, "HEAD"], check=True)
             else:
                 found.check_returncode()

@@ -6,6 +6,7 @@ on:
       - 'stage2/**'
       - 'notebooks/fi_stage2_gpu_smoke.ipynb'
       - 'notebooks/fi_stage3a_ab_gate.ipynb'
+      - 'notebooks/fi_stage3b_sr_24.ipynb'
       - 'stage1/**'
       - 'schemas/**'
       - 'materialize.py'
@@ -48,14 +49,15 @@ jobs:
             env -i "HOME=$HOME" "PATH=$PATH" LANG=C.UTF-8 \
             "$(command -v python)" -m stage2.check verify --train "$RUNNER_TEMP/train" \
             --runtime "$RUNNER_TEMP/wasi" --tools "$RUNNER_TEMP/export-tools" --out evidence/stage2-ubuntu
-      - name: Verify both Colab launchers, paired edit contracts, Factory export and snapshot readback offline
+      - name: Verify Colab launchers, edit contracts, all positive Case exports and snapshot readback offline
         run: |
           sudo unshare --net -- setpriv --reuid="$(id -u)" --regid="$(id -g)" --init-groups \
             env -i "HOME=$HOME" "PATH=$PATH" "FI_WORK_DIR=$RUNNER_TEMP" "FI_TRAIN_DIR=$RUNNER_TEMP/train" \
             bash -euo pipefail -c '
               env -u FI_WORK_DIR python -m stage2.colab_grpo --mode mock-preflight | tee evidence/stage2-ubuntu/colab-standalone.json
               time -p python -m stage2.colab_grpo --mode mock-preflight | tee evidence/stage2-ubuntu/colab-preflight.json
-              python -m unittest -v stage2.test_colab stage2.test_edit_ab
+              python -m stage2.colab_grpo --mode sr-preflight | tee evidence/stage2-ubuntu/sr-preflight.log
+              python -m unittest -v stage2.test_colab stage2.test_edit_ab stage2.test_sr24
             '
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -64,5 +66,6 @@ jobs:
             evidence/stage2-ubuntu/cpu-receipt.json
             evidence/stage2-ubuntu/colab-preflight.json
             evidence/stage2-ubuntu/colab-standalone.json
+            evidence/stage2-ubuntu/sr-preflight.log
             evidence/stage2-ubuntu/export/receipt.json
           if-no-files-found: error

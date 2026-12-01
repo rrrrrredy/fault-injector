@@ -185,9 +185,9 @@ def prepare(work):
 
 
 def collect_outputs(work, *, modes=None):
-    """Check both completed jobs and package the Case evidence and receipts before mounting Drive."""
+    """Check the completed jobs and package Case evidence and receipts before mounting Drive."""
     from .colab_grpo import GPU_BUDGET_MIB, MODES
-    from .edit_ab import ARMS, GROUP
+    from .edit_ab import ARMS, GROUP, SR24, SR_RUN
 
     modes = MODES if modes is None else modes
     files = []
@@ -234,6 +234,16 @@ def collect_outputs(work, *, modes=None):
         snap = run / (mode + ".zip")
         if sha(snap) != snap.with_suffix(".zip.sha256").read_text().split()[0]:
             raise ValueError(f"Local {mode} snapshot digest mismatch")
+        if mode == SR24:
+            from . import sr_review
+
+            if (
+                modes != SR_RUN
+                or receipt["rollouts"] != steps * GROUP
+                or receipt["case_status"] != "pending_cpu_review"
+            ):
+                raise ValueError("Expected the completed single-arm SR training receipt")
+            return sr_review.package(work, snap, receipt, archive)
         files.append(snap)
         docs[path.name] = path
         if receipt["case_status"] == "verified":
@@ -265,7 +275,7 @@ def collect_outputs(work, *, modes=None):
 def copy_and_verify(files, destination, *, modes=None):
     """Copy only archives and sidecars. Restore only from bytes read back into a fresh local directory."""
     from .colab_grpo import MODES
-    from .edit_ab import ARMS, summarize
+    from .edit_ab import ARMS, EDIT_STEPS, SR24, SR_RUN, summarize
 
     modes = MODES if modes is None else modes
     destination.mkdir(parents=True, exist_ok=True)
@@ -290,7 +300,7 @@ def copy_and_verify(files, destination, *, modes=None):
                 db, cursor = restore(fresh / archive.name, fresh / ("restored-" + archive.stem))
                 if cursor["steps"] != {archive.stem: modes[archive.stem]} or cursor["integrity"] != "ok":
                     raise ValueError(f"Readback cursor mismatch: {cursor}")
-                if archive.stem in ARMS:
+                if archive.stem in EDIT_STEPS:
                     with closing(sqlite3.connect(db.as_uri() + "?mode=ro&immutable=1", uri=True)) as con:
                         cursor["experiment"] = summarize(con, archive.stem)
                 checked[archive.stem] = cursor
@@ -302,4 +312,9 @@ def copy_and_verify(files, destination, *, modes=None):
                     receipt = json.loads(bundle.read(arm + "_receipt.json"))
                     if checked[arm]["experiment"] != receipt["experiment"]:
                         raise ValueError(f"{arm} receipt differs from the restored SQLite experiment")
+        elif modes == SR_RUN:
+            from . import sr_review
+
+            with ZipFile(fresh / "cases-and-receipts.zip") as bundle:
+                checked[SR24].update(sr_review.verify(bundle, checked[SR24]["experiment"]))
     return checked
