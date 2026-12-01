@@ -147,10 +147,12 @@ def score_group(pool, seeds, completions, token_ids, prompt_lengths, *, arm=None
     return rows
 
 
-def mock_preflight(work=None):
+def mock_preflight(work=None, *, frozen_commit=None):
     started = time.perf_counter()
     sandbox.guard_mounts()
     for source in (ROOT / "stage2").glob("*.py"):
+        if frozen_commit is not None and source.name.startswith("test_"):
+            continue  # The training UID has no access to held-out acceptance fixtures.
         compile(source.read_bytes(), str(source), "exec")
     with tempfile.TemporaryDirectory(prefix="fi-preflight-") as tmp:
         tmp = Path(tmp)
@@ -193,11 +195,11 @@ def mock_preflight(work=None):
         raise RuntimeError(f"Heavy imports before GPU mode: {loaded}")
     return {
         "mode": "mock-preflight",
-        "project_commit": subprocess.check_output(
+        "project_commit": frozen_commit or (subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
         ).strip()
         if (ROOT / ".git").exists()
-        else None,
+        else None),
         "status": "ok",
         "input": source,
         "reward": obs["reward"],

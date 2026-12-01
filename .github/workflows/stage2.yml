@@ -20,7 +20,7 @@ permissions:
 jobs:
   cpu:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,7 +74,7 @@ jobs:
           chmod 755 "$fixture"
           cp -r stage2 schemas stage0.lock.json materialize.py "$fixture/"
           cd "$fixture"
-          sudo env "PATH=$PATH" "$(command -v python)" -m stage2.test_formal_isolation "$FI_PUBLIC_TEST_TOOLS"
+          sudo unshare --mount --propagation private -- env "PATH=$PATH" "$(command -v python)" -m stage2.test_formal_isolation "$FI_PUBLIC_TEST_TOOLS"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: stage2-ubuntu-cpu
@@ -85,26 +85,16 @@ jobs:
             evidence/stage2-ubuntu/sr-preflight.log
             evidence/stage2-ubuntu/export/receipt.json
           if-no-files-found: error
-  resume:
-    name: Real Trainer CPU resume from step 50
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: '3.13'
       - name: Install disposable CPU-only numerical acceptance dependencies
         run: |
-          python -m pip install 'torch==2.9.1+cpu' --extra-index-url https://download.pytorch.org/whl/cpu
-          python -m pip install 'transformers==5.17.0' 'peft==0.22.0' 'accelerate==1.16.0'
-      - name: Compare continuous and archived/resumed parameters and next random draws
+          python -m venv --system-site-packages "$RUNNER_TEMP/numeric"
+          "$RUNNER_TEMP/numeric/bin/python" -m pip install 'torch==2.9.1+cpu' --extra-index-url https://download.pytorch.org/whl/cpu
+          "$RUNNER_TEMP/numeric/bin/python" -m pip install 'transformers==5.17.0' 'peft==0.22.0' 'accelerate==1.16.0'
+      - name: Recover after two complete VM losses and compare numerical state, paired evaluation and Case evidence
         env:
           HF_HUB_OFFLINE: '1'
           HF_HUB_DISABLE_TELEMETRY: '1'
         run: |
           export FI_TRAIN_DIR="$RUNNER_TEMP/train"
-          python -m stage2.check prepare-train --train "$FI_TRAIN_DIR"
-          python -m stage2.test_formal_trainer
+          export FI_WORK_DIR="$RUNNER_TEMP"
+          "$RUNNER_TEMP/numeric/bin/python" -m stage2.test_formal_trainer

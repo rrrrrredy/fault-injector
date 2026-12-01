@@ -12,7 +12,7 @@ import tempfile
 import time
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from . import edit_ab, sandbox
+from . import edit_ab, sandbox, formal_store as store
 from .formal_store import sign
 from .rewards import export_case
 from .sr_review import CASE_FILES
@@ -103,8 +103,12 @@ def prefix(key):
     return split + "/" + edit_ab.patch_id(seed, diff) + "/"
 
 
-def export_all(dbs, assets, runtime, tools, out):
+def export_all(dbs, assets, runtime, tools, out, *, only=None, name="cases.zip"):
     sources = positive_sources(observations(dbs))
+    if only is not None:
+        sources = {k: v for k, v in sources.items() if prefix(k) in only}
+        if sorted(map(prefix, sources)) != only:
+            raise ValueError("Unexpected export batch")
     started = time.monotonic()
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out) as t:
@@ -119,16 +123,16 @@ def export_all(dbs, assets, runtime, tools, out):
                     )
                     if proof["rci_exit"] or tuple(sorted(proof["target_nodes"])) != sources[key][0]:
                         raise ValueError("Independent functional verification disagrees with SQLite")
-                    for name in CASE_FILES:
-                        z.write(target / name, prefix(key) + name)
+                    for member in CASE_FILES:
+                        z.write(target / member, prefix(key) + member)
                 if i % 10 == 0 or i == len(sources):
                     elapsed = time.monotonic() - started
                     print(
                         f"Case exports {i}/{len(sources)} | elapsed {elapsed:.1f}s | ETA {elapsed * (len(sources) - i) / i:.1f}s",
                         flush=True,
                     )
-        staged.replace(out / "cases.zip")
-    sign(out / "cases.zip")
+        staged.replace(out / name)
+    sign(out / name)
 
 
 def verified_asts(bundle, sources, tmp):
@@ -286,3 +290,46 @@ def print_tables(summary):
     print(
         f"Equal-family mean LoRA - Base {summary['macro_delta']:+.2%}, distinct exports {summary['distinct_proofs']}, semantic documents {summary['semantic_documents']}"
     )
+
+
+def review_action(action, local, raw, assets, runtime, tools, batch=None):
+    """All SQL, candidate diffs, AST and Case work stays inside the evaluation identity."""
+    if action == "plan":
+        dbs = store.open_raw(raw, local / "dbs")
+        (local / "databases.json").write_text(
+            json.dumps({r: str(p) for r, p in dbs.items()}), encoding="utf-8"
+        )
+        names = sorted(prefix(k) for k in positive_sources(observations(dbs)))
+        (local / "plan.json").write_text(json.dumps(names), encoding="utf-8")
+        return
+    dbs = {r: Path(p) for r, p in json.loads((local / "databases.json").read_bytes()).items()}
+    if action in ("export", "verify"):
+        names = json.loads((local / (batch + ".json")).read_bytes())
+        if action == "export":
+            export_all(dbs, assets, runtime, tools, local, only=names, name=batch + ".zip")
+        else:
+            sources = positive_sources(observations(dbs))
+            selected = {k: v for k, v in sources.items() if prefix(k) in names}
+            if sorted(map(prefix, selected)) != names:
+                raise ValueError("Export batch differs from SQLite sources")
+            with ZipFile(local / (batch + ".zip")) as z, tempfile.TemporaryDirectory() as tmp:
+                verified_asts(z, selected, tmp)
+    elif action == "assemble":
+        with ZipFile(local / "cases.zip", "w", ZIP_DEFLATED) as output:
+            for part in json.loads((local / "batches.json").read_bytes()):
+                with ZipFile(local / (part + ".zip")) as source:
+                    for name in source.namelist():
+                        output.writestr(name, source.read(name))
+        sign(local / "cases.zip")
+    elif action == "summarize":
+        result = readback(dbs, local / "cases.zip")
+        with ZipFile(local / "summary.zip", "w") as z:
+            z.writestr("summary.json", json.dumps(result, indent=2))
+        sign(local / "summary.zip")
+    elif action == "verify-summary":
+        with ZipFile(local / "summary.zip") as z:
+            archived = json.loads(z.read("summary.json"))
+        if archived != readback(dbs, local / "cases.zip"):
+            raise ValueError("Final summary differs from archived cases and SQLite")
+    else:
+        raise ValueError(action)

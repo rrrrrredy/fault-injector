@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -12,10 +13,11 @@ import time
 from zipfile import ZipFile
 
 from . import colab_grpo as grpo, edit_ab, formal_report as report, formal_store as store, sandbox
+from .milestones import Archive, PHASES, inspect_phase, record_id, write_closed
 from .state_store import open_state, record_step, snapshot
 
 ROOT = grpo.ROOT
-WORKER_UID = 65534
+TRAIN_UID, EVAL_UID = 65534, 65533
 
 
 def private_dir(path):
@@ -35,7 +37,7 @@ def require_denied(path):
     raise PermissionError(f"Worker could read the supervisor's private marker: {path}")
 
 
-def restricted_command(home, argv):
+def restricted_command(home, argv, *, uid):
     """Drop real/effective/saved IDs and extra groups, disallow regaining privilege, start with a clean env."""
     env = {
         k: os.environ[k]
@@ -51,6 +53,7 @@ def restricted_command(home, argv):
     }
     env.update(
         HOME=str(home),
+        TMPDIR=str(home),
         PYTHONPATH=str(ROOT),
         LANG="C.UTF-8",
         HF_HOME=str(home / "hf"),
@@ -66,9 +69,9 @@ def restricted_command(home, argv):
         "setpriv",
         "--no-new-privs",
         "--reuid",
-        str(WORKER_UID),
+        str(uid),
         "--regid",
-        str(WORKER_UID),
+        str(uid),
         "--clear-groups",
         "env",
         "-i",
@@ -77,54 +80,106 @@ def restricted_command(home, argv):
     ]
 
 
-def worker_folder(path):
+def worker_folder(path, uid):
     path.mkdir(parents=True, exist_ok=True)
-    os.chown(path, WORKER_UID, WORKER_UID)
+    os.chown(path, uid, uid)
     path.chmod(0o700)
     return path
 
 
-def setup(work):
-    """Run from a fresh detached checkout and an empty local Colab work directory."""
-    from .colab_assets import prepare
+def worker_guard(work, role):
+    uid = TRAIN_UID if role == "train" else EVAL_UID
+    if os.geteuid() != uid or os.getegid() != uid or os.getgroups():
+        raise PermissionError(f"Incorrect {role} process identity")
+    drive = work.parent / "drive-private"
+    require_denied(drive / "marker")
+    require_denied(drive / "mount/MyDrive")
+    require_denied(work / "private/marker")
+    sandbox.guard_mounts([drive / "mount"])
+    if role == "train":
+        require_denied(work / "evaluation/marker")
+
+
+def protected_evaluation(work):
+    folder = work / "evaluation"
+    folder.mkdir(exist_ok=True)
+    os.chown(folder, 0, EVAL_UID)
+    folder.chmod(0o750)
+    (folder / "marker").write_text("evaluation only", encoding="ascii")
+    return folder
+
+
+def setup(work, commit, fresh=False):
+    """The release cell has already authenticated the single private mount."""
+    from .colab_assets import prepare_assets
 
     if sys.platform != "linux" or os.geteuid() != 0 or not shutil.which("setpriv"):
-        raise RuntimeError("Stage 3C requires Colab Linux with a root supervisor and util-linux setpriv")
-    sandbox.guard_mounts()
+        raise RuntimeError("Colab Linux requires a root archive supervisor and util-linux setpriv")
+    drive = work.parent / "drive-private"
+    if drive.is_symlink() or drive.stat().st_uid != 0 or drive.stat().st_mode & 0o077:
+        raise PermissionError("Unsafe Drive parent")
+    mount = drive / "mount"
+    archive = Archive.select(
+        mount / "MyDrive/fault_injector_2026/stage3c", commit, fresh=fresh, mount=mount
+    )
+    print(f"Connected Drive run {archive.path}, frozen {commit}", flush=True)
     ROOT.chmod(0o755)
     work.chmod(0o755)
     vault = private_dir(work / "private")
     (vault / "marker").write_text("supervisor only", encoding="ascii")
-    drive_dir = private_dir(work / "drive-private")
-    (drive_dir / "marker").write_text("supervisor only", encoding="ascii")
-    home = worker_folder(work / "worker-home")
-    python = prepare(work)
-    subprocess.run([python, "-m", "stage2.formal", "prepare-eval", str(work)], check=True, cwd=ROOT)
-    # The runtime clone contains the release's held-out tests and the corresponding Git objects.
-    # The optimizer needs neither. Its read-only actor/grader input is work/train.
+    (vault / "binding.json").write_text(
+        json.dumps({"run": str(archive.path), "commit": commit}), encoding="utf-8"
+    )
+    (work / "release.txt").write_text(commit, encoding="ascii")
+    protected_evaluation(work)
     (ROOT / "stage1").chmod(0o700)
     (ROOT / ".git").chmod(0o700)
-    (ROOT / "stage2/test_formal.py").chmod(0o600)
-    probe = ["-m", "stage2.formal", "worker-probe", str(work)]
-    subprocess.run(restricted_command(home, [python, *probe]), cwd=home, check=True)
+    for fixture in (ROOT / "stage2").glob("test_*.py"):
+        fixture.chmod(0o600)
+    for role, uid in (("train", TRAIN_UID), ("evaluation", EVAL_UID)):
+        home = worker_folder(work / (role + "-home"), uid)
+        subprocess.run(
+            restricted_command(
+                home, [sys.executable, "-m", "stage2.formal", "guard-" + role, work], uid=uid
+            ),
+            cwd=home,
+            check=True,
+        )
+    # A local FUSE directory alone is not evidence that checkpoint publication works.
+    with tempfile.TemporaryDirectory(dir=vault) as tmp:
+        canary = Path(tmp) / "probe"
+        token = os.urandom(32)
+        write_closed(archive.path / ".io-probe", data=token)
+        write_closed(canary, source=archive.path / ".io-probe")
+        if canary.read_bytes() != token:
+            raise OSError("Drive write/read startup probe failed")
+    gpu_needed = archive.entry("lora") is None
+    if gpu_needed and archive.entry("base") is not None:
+        expected = archive.entry("base")["meta"]["gpu_name"]
+        actual = grpo.gpu_inventory()["gpu_name"]
+        if actual != expected:
+            raise ValueError(f"This paired run requires {expected}; allocated {actual}")
+    python = prepare_assets(work, gpu=gpu_needed)
+    subprocess.run([python, "-m", "stage2.formal", "prepare-data", work], check=True, cwd=ROOT)
+    if gpu_needed:
+        subprocess.run([python, "-m", "stage2.formal", "prepare-weights", work], check=True, cwd=ROOT)
+    for role, uid in (("train", TRAIN_UID), ("evaluation", EVAL_UID)):
+        home = work / (role + "-home")
+        subprocess.run(
+            restricted_command(home, [python, "-m", "stage2.formal", "probe-" + role, work], uid=uid),
+            cwd=home,
+            check=True,
+        )
+    print(
+        "Ready. Drive authorized; train and evaluation identities both denied private Drive access.",
+        flush=True,
+    )
     return python
 
 
-def prepare_eval(work):
-    from .check import prepare_train
-
-    grpo.mock_preflight(work)
+def prepare_weights(work):
     from huggingface_hub import snapshot_download
 
-    ev = work / "private/eval_unseen"
-    prepare_train(ev, split="eval_unseen")
-    with sandbox.Pool(ev, split="eval_unseen", runtime=work / "wasi", workers=1) as pool:
-        for seed in pool.seeds.values():
-            for node in seed.nodes:
-                r = pool.baseline(seed.key, nodes=[node])
-                if r["status"] != "pass" or r["pytest_exit"] != 0:
-                    raise ValueError(f"Unhealthy unseen control {seed.key}: {node}, {r}")
-                print("Healthy eval_unseen", seed.key, node, flush=True)
     model, rev = grpo.MODELS["calibrate-14b"]
     model_dir = work / "model" / model.rsplit("/", 1)[-1]
     snapshot_download(model, revision=rev, token=False, local_dir=model_dir)
@@ -154,13 +209,13 @@ def gpu_eval(work, run, role):
     conf = json.loads((work / "colab-runtime.json").read_bytes())
     if str(torch.__version__) != conf["torch"]:
         raise RuntimeError("CUDA stack differs from installed/inventoried runtime")
-    ev = work / "private/eval_unseen"
+    ev = work / "evaluation/eval_unseen"
     model, tokenizer = grpo.load_base(FastLanguageModel, conf["weights"], torch, False, 0.58)
     adapter_hash = None
     if role == "lora":
         from peft import PeftModel
 
-        archive = work / "private/raw/step-100.zip"
+        archive = work / "evaluation/step-100.zip"
         cp, _ = store.unpack_checkpoint(archive, run / "persisted", 100)
         adapter_hash = store.digest(archive)
         model = PeftModel.from_pretrained(model, str(cp), is_trainable=False)
@@ -211,6 +266,8 @@ def gpu_eval(work, run, role):
         snapshot(con, run / (role + ".zip"))
     result = dict(
         generation_backend="transformers",
+        torch=conf["torch"],
+        cuda=conf["cuda"],
         input_checkpoint_sha256=adapter_hash,
         natural_eos=True,
         elapsed_seconds=time.monotonic() - started,
@@ -223,6 +280,9 @@ def gpu_eval(work, run, role):
 
 
 def local_copy(path, target):
+    # The producing process has exited. Only transport a regular file at the specified path.
+    if path.resolve() != path or not path.is_file() or store.side(path).resolve() != store.side(path):
+        raise ValueError("Unexpected archive or checksum path from worker")
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
         target.unlink()
@@ -235,200 +295,256 @@ def local_copy(path, target):
     shutil.copyfile(store.side(path), store.side(target))
 
 
+def binding(work):
+    b = json.loads((work / "private/binding.json").read_bytes())
+    return Archive(Path(b["run"]), b["commit"], work.parent / "drive-private/mount")
+
+
 def phase(work, role):
-    sandbox.guard_mounts()
-    v = work / "private"
-    raw = v / "raw"
+    arc = binding(work)
+    raw = work / "private/raw"
     raw.mkdir(exist_ok=True)
-    marker = v / (role + "-receipt.json")
-    name = {"base": "base.zip", "first": "step-50.zip", "second": "step-100.zip", "lora": "lora.zip"}[
-        role
-    ]
+    name = PHASES[role]
+    previous = list(PHASES).index(role)
+    parent = record_id(arc.entry(list(PHASES)[previous - 1])) if previous else None
+    local_receipt = work / "private" / (role + "-local.json")
 
-    def seal():
-        records = {
-            r: json.loads((v / (r + "-receipt.json")).read_bytes())
-            for r in ("base", "first", "second", "lora")
-        }
-        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-        store.seal_raw(raw, records, commit)
+    def compute(target):
+        if local_receipt.is_file() and target.is_file():
+            old = json.loads(local_receipt.read_bytes())
+            if old["parent"] == parent and old["digest"] == store.sha(target) == store.digest(target):
+                return old["receipt"]
+        train = role in ("first", "second")
+        uid = TRAIN_UID if train else EVAL_UID
+        person = "train" if train else "evaluation"
+        folder = worker_folder(Path(tempfile.mkdtemp(prefix=role + "-", dir=work)), uid)
+        inventory = grpo.gpu_inventory()
+        if previous and inventory["gpu_name"] != arc.entry("base")["meta"]["gpu_name"]:
+            raise ValueError("Resume on the original GPU model for this paired experiment")
+        if role in ("second", "lora"):
+            config = json.loads((work / "colab-runtime.json").read_bytes())
+            prior = arc.entry("first" if train else "base")["meta"]
+            keys = ("torch", "cuda", "generation_backend") if train else ("torch", "cuda")
+            if any(config[k] != prior[k] for k in keys):
+                raise ValueError(
+                    "The resumed CUDA/Torch or generation stack differs from its paired predecessor"
+                )
+        cmd = restricted_command(
+            work / (person + "-home"),
+            [sys.executable, "-m", "stage2.formal", "worker-" + role, work, folder],
+            uid=uid,
+        )
+        meter = [
+            "nvidia-smi",
+            "-i",
+            "0",
+            "--query-gpu=memory.used",
+            "--format=csv,noheader,nounits",
+            "--loop-ms=200",
+        ]
+        receipt = grpo.metered_worker(
+            cmd,
+            meter,
+            folder / "supervisor.json",
+            folder / "worker.json",
+            {**inventory, "role": role, "frozen_revision": sandbox.TRAIN_REVISION},
+        )
+        local_copy(folder / name, target)
+        local_receipt.write_text(
+            json.dumps({"parent": parent, "digest": store.digest(target), "receipt": receipt}),
+            encoding="utf-8",
+        )
+        return receipt
 
-    if marker.exists() and json.loads(marker.read_bytes())["status"] == "completed":
-        expected = json.loads(marker.read_bytes())["archive_sha256"]
-        if store.digest(raw / name) != expected or store.sha(raw / name) != expected:
-            raise ValueError(f"Completed {role} evidence changed")
-        if role == "first":
-            local_copy(raw / name, work / "handoff" / name)
-        if role == "lora":
-            seal()
-        print(f"Reusing verified local {role} result", flush=True)
-        return
-    before = {"base": None, "first": "base", "second": "first", "lora": "second"}[role]
-    if before and json.loads((v / (before + "-receipt.json")).read_bytes())["status"] != "completed":
-        raise ValueError(f"Missing completed {before} phase")
-    train = role in ("first", "second")
-    folder = Path(tempfile.mkdtemp(prefix=role + "-", dir=work if train else v))
-    if train:
-        worker_folder(folder)
-    cmd = [sys.executable, "-m", "stage2.formal", "worker-" + role, str(work), str(folder)]
-    if train:
-        cmd = restricted_command(work / "worker-home", cmd)
-    params = {
-        "gpu_name": None,
-        **grpo.gpu_inventory(),
-        "role": role,
-        "frozen_revision": sandbox.TRAIN_REVISION,
-    }
-    meter = [
-        "nvidia-smi",
-        "-i",
-        "0",
-        "--query-gpu=memory.used",
-        "--format=csv,noheader,nounits",
-        "--loop-ms=200",
-    ]
-    status = folder / "supervisor.json"
-    receipt = grpo.metered_worker(cmd, meter, status, folder / "worker.json", params)
-    if train:
-        n = 50 if role == "first" else 100
-        name = f"step-{n}.zip"
-        if receipt["optimizer_steps"] != n or receipt["rollouts"] != n * 4:
-            raise ValueError("Incomplete GRPO phase")
-        if role == "second" and receipt["resumed_from_sha256"] != store.digest(raw / "step-50.zip"):
-            raise ValueError("Step 51 did not restore the published local Step 50")
-    else:
-        name = role + ".zip"
-        if role == "lora" and receipt["input_checkpoint_sha256"] != store.digest(raw / "step-100.zip"):
-            raise ValueError("Evaluation did not reload the fixed Step-100 checkpoint")
-    local_copy(folder / name, raw / name)
+    cached = arc.entry(role) is not None
+
+    def inspect(label, target):
+        with tempfile.TemporaryDirectory(dir=work / "evaluation") as temp:
+            folder = worker_folder(Path(temp), EVAL_UID)
+            local_copy(target, folder / target.name)
+            cmd = [sys.executable, "-m", "stage2.formal", "inspect-" + label, work, folder]
+            subprocess.run(
+                restricted_command(work / "evaluation-home", cmd, uid=EVAL_UID), cwd=folder, check=True
+            )
+
+    entry = arc.phase(role, raw, compute, inspect)
     if role == "first":
         local_copy(raw / name, work / "handoff" / name)
-    receipt["archive_sha256"] = store.digest(raw / name)
-    staged = marker.with_suffix(".part")
-    staged.write_text(json.dumps(receipt, indent=2), encoding="utf-8")
-    staged.replace(marker)
+    if role == "second":
+        local_copy(raw / name, work / "evaluation" / name)
     if role == "lora":
-        seal()
-    print(role, "completed", receipt["whole_gpu_peak_mib"], "MiB", store.digest(raw / name), flush=True)
+        arc.seal(raw)
+    print(f"{role}: {'restored' if cached else 'published'} {entry['sha256']} on Drive", flush=True)
 
 
-def finish(work, destination):
-    """Called by the credentialed kernel after its only Drive mount."""
-    private = work / "drive-private"
-    if private.stat().st_mode & 0o077 or private.stat().st_uid != 0:
-        raise PermissionError("Drive mount must have a private, root-owned parent")
-    dest = destination.resolve()
-    if not dest.is_relative_to((private / "mount/MyDrive/fault_injector_2026/stage3c").resolve()):
-        raise ValueError("Unexpected Stage 3C archive destination")
-    raw = work / "private/raw"
-    with tempfile.TemporaryDirectory(dir=work, prefix="final-") as name:
-        local = Path(name)
-        local.chmod(0o755)
-        copies = local / "raw"
-        store.transfer(store.RAW, raw, dest, copies)
-        dbs = store.open_raw(copies, local / "dbs")
-        print("Phase 1 verified on Drive. Raw SQLite and both resumable checkpoints:", dest, flush=True)
-        inputs = local / "input"
-        inputs.mkdir()
-        shutil.copytree(work / "private/eval_unseen", inputs / "eval_unseen")
-        (inputs / "databases.json").write_text(
-            json.dumps({k: str(v) for k, v in dbs.items()}), encoding="utf-8"
+def finish_batches(arc, local, action, *, batch_size=10):
+    """The host handles only opaque source IDs, signed ZIPs and aggregate results."""
+    action("plan")
+    plan = local / "plan.json"
+    if plan.resolve() != plan.absolute() or not plan.is_file():
+        raise ValueError("Invalid worker source inventory path")
+    names = json.loads(plan.read_bytes())
+    if names != sorted(set(names)) or any(
+        not re.fullmatch(r"(train|eval_unseen)/[0-9a-f]{64}/", s) for s in names
+    ):
+        raise ValueError("Invalid Case source inventory")
+    parent = record_id(arc.entry("receipts"))
+    parts = []
+    started = time.monotonic()
+    for start in range(0, len(names), batch_size):
+        ids = names[start : start + batch_size]
+        batch = "batch-" + record_id(ids)
+        parts.append(batch)
+        (local / (batch + ".json")).write_text(json.dumps(ids), encoding="utf-8")
+
+        def build(_, batch=batch, ids=ids):
+            action("export", batch)
+            return {"sources": ids}
+
+        def verify(meta, _, batch=batch, ids=ids):
+            if meta != {"sources": ids}:
+                raise ValueError("Case batch source set mismatch")
+            action("verify", batch)
+
+        arc.ensure(batch, parent, local / (batch + ".zip"), build, verify)
+        n = start + len(ids)
+        elapsed = time.monotonic() - started
+        print(
+            f"Case sources committed {n}/{len(names)} | elapsed {elapsed:.1f}s | ETA {elapsed * (len(names) - n) / n:.1f}s",
+            flush=True,
         )
-        review = worker_folder(local / "review")
-        py = work / "venv/bin/python"
+    (local / "batches.json").write_text(json.dumps(parts), encoding="utf-8")
 
-        def command(action):
-            cmd = [py, "-m", "stage2.formal", action, work, local]
-            subprocess.run(restricted_command(work / "worker-home", cmd), cwd=review, check=True)
+    def assemble(_):
+        action("assemble")
+        return {"batches": parts, "sources": len(names)}
 
-        command("export")
-        store.transfer(("cases.zip",), review, dest, copies)
-        # The final report reads only bytes that were copied back from Drive. Protect raw phase ordering.
-        store.check_remote(store.RAW, raw, dest)
-        command("readback")
-        with ZipFile(review / "summary.zip") as z:
-            result = json.loads(z.read("summary.json"))
-        store.transfer(("summary.zip",), review, dest, copies)
+    cases = arc.ensure("cases", parent, local / "cases.zip", assemble)
+    if cases["meta"] != {"batches": parts, "sources": len(names)}:
+        raise ValueError("Final Case archive differs from SQLite inventory")
+
+    def summarize(_):
+        action("summarize")
+        return {"sources": len(names)}
+
+    arc.ensure(
+        "summary",
+        record_id(cases),
+        local / "summary.zip",
+        summarize,
+        lambda m, p: action("verify-summary"),
+    )
+    with ZipFile(local / "summary.zip") as z:
+        return json.loads(z.read("summary.json"))
+
+
+def finish(work):
+    arc = binding(work)
+    raw = work / "private/raw"
+    if arc.entry("lora") is None:
+        raise ValueError("Complete all four GPU milestones before Case export")
+    arc.seal(raw)
+    with tempfile.TemporaryDirectory(dir=work / "evaluation", prefix="review-") as name:
+        review = worker_folder(Path(name), EVAL_UID)
+        inputs = review / "raw"
+        inputs.mkdir()
+        for file in store.RAW:
+            local_copy(raw / file, inputs / file)
+
+        def action(kind, batch=None):
+            args = [work / "venv/bin/python", "-m", "stage2.formal", "review-" + kind, work, review]
+            if batch:
+                args.append(batch)
+            subprocess.run(
+                restricted_command(work / "evaluation-home", args, uid=EVAL_UID), cwd=review, check=True
+            )
+
+        result = finish_batches(arc, review, action)
         report.print_tables(result)
-        print("Drive archive", dest, flush=True)
+        print("Stage 3C complete on Drive", arc.path, flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action")
     parser.add_argument("work", type=Path)
-    parser.add_argument("folder", nargs="?", type=Path)
+    parser.add_argument("folder", type=Path, nargs="?")
+    parser.add_argument("batch", nargs="?")
     a = parser.parse_args()
     work = a.work.resolve()
-    folder = a.folder
-    if a.action == "prepare-eval":
-        prepare_eval(work)
-    elif a.action == "worker-probe":
-        require_denied(work / "private/marker")
-        require_denied(work / "drive-private/marker")
-        settings = json.loads((work / "colab-runtime.json").read_bytes())
-        weights = Path(settings["weights"])
-        for file in [weights / "config.json", *weights.glob("*.safetensors")]:
-            with file.open("rb") as src:
-                if not src.read(1):
-                    raise ValueError(f"Empty model file {file.name}")
+    kind = a.action
+    if kind in PHASES:
+        return phase(work, kind)
+    if kind == "finish":
+        return finish(work)
+    if kind == "prepare-weights":
+        return prepare_weights(work)
+    if kind == "prepare-data":
+        from .check import prepare_train
+
+        return prepare_train(work / "evaluation/eval_unseen", split="eval_unseen")
+    if kind.startswith("guard-"):
+        return worker_guard(work, kind.removeprefix("guard-"))
+    person = "train" if kind in ("worker-first", "worker-second", "probe-train") else "evaluation"
+    worker_guard(work, person)
+    if kind.startswith("inspect-"):
+        role = kind.removeprefix("inspect-")
+        return inspect_phase(role, a.folder / PHASES[role])
+    if kind == "probe-train":
+        grpo.mock_preflight(work, frozen_commit=(work / "release.txt").read_text().strip())
+        if (work / "colab-runtime.json").is_file():
+            import torch
+
+            grpo.check_native_torch(torch, grpo.gpu_inventory())
+        return
+    if kind == "probe-evaluation":
+        with sandbox.Pool(
+            work / "evaluation/eval_unseen", split="eval_unseen", runtime=work / "wasi", workers=1
+        ) as pool:
+            for seed in pool.seeds.values():
+                for node in seed.nodes:
+                    r = pool.baseline(seed.key, nodes=[node])
+                    if (r["status"], r["pytest_exit"]) != ("pass", 0):
+                        raise ValueError(f"Unhealthy {seed.key}: {node}")
         from .check import difference
         from .rewards import export_case
 
         seed = sandbox.load_train(work / "train")["time"]
-        diff = difference(seed, '("mins", 60),', '("mins", 61),')
-        with tempfile.TemporaryDirectory() as temp:
+        with tempfile.TemporaryDirectory() as out:
             proof = export_case(
                 work / "train",
                 "time",
-                diff,
+                difference(seed, '("mins", 60),', '("mins", 61),'),
                 runtime=work / "wasi",
                 tools=work / "export-tools",
-                out=temp,
+                out=out,
             )
         if proof["rci_exit"] != 0:
-            raise ValueError("Restricted export preflight failed")
-        import torch
-
-        grpo.check_native_torch(torch, grpo.gpu_inventory())
-    elif a.action in ("base", "first", "second", "lora"):
-        phase(work, a.action)
-    elif a.action.startswith("worker-"):
-        role = a.action.removeprefix("worker-")
-        os.chdir(folder)
+            raise ValueError("Restricted Case preflight failed")
+        return
+    if kind.startswith("worker-"):
+        role = kind.removeprefix("worker-")
+        os.chdir(a.folder)
         if role in ("first", "second"):
-            require_denied(work / "private/marker")
-            grpo.train_worker(
+            return grpo.train_worker(
                 "sr-100",
-                folder,
+                a.folder,
                 end_step=50 if role == "first" else 100,
                 resume_archive=work / "handoff/step-50.zip" if role == "second" else None,
             )
-        elif role in ("base", "lora"):
-            gpu_eval(work, folder, role)
-        else:
-            raise ValueError(role)
-    elif a.action in ("export", "readback"):
-        require_denied(work / "drive-private/marker")
-        require_denied(work / "drive-private/mount/MyDrive")
-        sandbox.guard_mounts([work / "drive-private/mount"])
-        dbs = {k: Path(v) for k, v in json.loads((folder / "input/databases.json").read_bytes()).items()}
-        review = folder / "review"
-        if a.action == "export":
-            report.export_all(
-                dbs,
-                {"train": work / "train", "eval_unseen": folder / "input/eval_unseen"},
-                work / "wasi",
-                work / "export-tools",
-                review,
-            )
-        else:
-            result = report.readback(dbs, folder / "raw/cases.zip")
-            with ZipFile(review / "summary.zip", "w") as z:
-                z.writestr("summary.json", json.dumps(result, indent=2))
-            store.sign(review / "summary.zip")
-    else:
-        raise ValueError(a.action)
+        if role in ("base", "lora"):
+            return gpu_eval(work, a.folder, role)
+    if kind.startswith("review-"):
+        return report.review_action(
+            kind.removeprefix("review-"),
+            a.folder,
+            a.folder / "raw",
+            {"train": work / "train", "eval_unseen": work / "evaluation/eval_unseen"},
+            work / "wasi",
+            work / "export-tools",
+            a.batch,
+        )
+    raise ValueError(kind)
 
 
 if __name__ == "__main__":

@@ -23,10 +23,40 @@ class FormalContracts(unittest.TestCase):
         for cell in book.cells:
             self.assertFalse(cell.outputs)
             compile(cell.source, cell.id, "exec")
-        self.assertNotIn("drive.mount", "".join(c.source for c in book.cells[:-1]))
-        self.assertEqual(book.cells[-1].source.count("drive.mount("), 1)
+        self.assertNotIn("drive.mount", "".join(c.source for c in book.cells[1:]))
+        self.assertLess(book.cells[0].source.index("drive.mount("), book.cells[0].source.index("git"))
+        self.assertIn("timeout_ms=600_000", book.cells[0].source)
+        self.assertNotIn("flush_and_unmount", "".join(c.source for c in book.cells))
+        self.assertEqual(book.cells[0].source.count("drive.mount("), 1)
         self.assertNotIn("runtime_version", str(book.metadata))
-        ColabContract().check_release_cell(book, "stage3c-sr100-v1")
+        ColabContract().check_release_cell(book, "stage3c-sr100-v2")
+
+    def test_interrupted_and_tampered_milestones(self):
+        from .milestones import Archive
+
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            local = root / "base.zip"
+            local.write_bytes(b"frozen")
+            store.sign(local)
+            arc = Archive.select(root / "drive", "a" * 40)
+
+            def make(target):
+                target.write_bytes(b"frozen")
+                store.sign(target)
+                return {"fixture": True}
+
+            arc.ensure("base", None, local, make)
+            item = arc.entry("base")
+            # Uncommitted transfers are invisible and unrelated parent digests never qualify for a skip.
+            (arc.path / "commits" / "first-incomplete.part").write_text("interrupted")
+            self.assertIsNone(arc.entry("first"))
+            with self.assertRaises(ValueError):
+                arc.ensure("base", "b" * 64, local, make)
+            payload = arc.path / "objects" / item["sha256"] / local.name
+            payload.write_bytes(b"tampered")
+            with self.assertRaises(ValueError):
+                arc.ensure("base", None, local, make)
 
     def test_split_resume_and_evidence(self):
         assets = Path(os.environ["FI_WORK_DIR"]).resolve()

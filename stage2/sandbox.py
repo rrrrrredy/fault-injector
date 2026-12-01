@@ -194,7 +194,7 @@ def drive_roots(extra=()):
     if mounts.is_file():
         for line in mounts.read_text(encoding="utf-8", errors="replace").splitlines():
             left, _, right = line.partition(" - ")
-            if any(
+            if right.split(" ",1)[0].lower() == "fuse.drive" or any(
                 name in right.lower() for name in ("drivefs", "google-drive", "google_drive", "gdrive")
             ):
                 paths.append(Path(left.split()[4].replace("\\040", " ")))

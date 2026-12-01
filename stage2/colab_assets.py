@@ -148,11 +148,22 @@ def install_colab(work):
 
 def prepare(work):
     guard_mounts()
+    return prepare_assets(work)
+
+
+def prepare_assets(work, *, gpu=True):
+    """Trusted dependency and frozen-data setup. Candidate execution has a separate UID gate."""
     work.mkdir(parents=True, exist_ok=True)
     os.environ.update(
         FI_WORK_DIR=str(work), HF_HUB_DISABLE_IMPLICIT_TOKEN="1", HF_HOME=str(work / "public-hf")
     )
-    python = install_colab(work)
+    if gpu:
+        python = install_colab(work)
+    else:
+        env = work / "venv"
+        subprocess.run([sys.executable,"-m","venv","--without-pip","--system-site-packages",str(env)],check=True)
+        python = env / "bin/python"
+        subprocess.run([sys.executable,"-m","pip","--python",str(python),"install","-r",str(ROOT/"stage2/requirements-cpu.txt")],check=True)
     train = work / "train"
     train.mkdir(exist_ok=True)
     if not all(
