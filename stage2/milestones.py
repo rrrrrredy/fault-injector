@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import shutil
 import tempfile
+import time
 import uuid
 
 from . import formal_store as store
@@ -15,6 +16,19 @@ from .sandbox import TRAIN_REVISION
 
 PHASES = {"base": "base.zip", "first": "step-50.zip", "second": "step-100.zip", "lora": "lora.zip"}
 HEX = re.compile(r"[0-9a-f]{64}")
+
+
+class VerificationDirectory(tempfile.TemporaryDirectory):
+    def cleanup(self):
+        deadline = time.monotonic() + 2
+        while True:
+            try:
+                return super().cleanup()
+            except OSError as error:
+                # On Windows, a just-unlinked file can briefly keep its parent nonempty.
+                if getattr(error, "winerror", None) != 145 or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.05)
 
 
 def encoded(value):
@@ -69,7 +83,7 @@ def write_closed(path, *, source=None, data=None):
 
 def inspect_phase(role, path):
     """The Colab supervisor delegates SQLite and checkpoint inspection to a restricted process."""
-    with tempfile.TemporaryDirectory() as temp:
+    with VerificationDirectory() as temp:
         restored = Path(temp) / "restored"
         if role in ("first", "second"):
             store.unpack_checkpoint(path, restored, 50 if role == "first" else 100, tensors=False)
@@ -173,7 +187,7 @@ class Archive:
         if store.digest(remote) != digest:
             raise ValueError(f"Drive sidecar differs for {key}")
         # Read back into a fresh local file even on the publishing VM.
-        with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        with VerificationDirectory(dir=target.parent) as tmp:
             local = Path(tmp) / target.name
             write_closed(local, source=remote)
             if store.sha(local) != digest:

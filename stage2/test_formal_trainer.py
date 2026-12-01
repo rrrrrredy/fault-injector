@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 from . import formal_store as store, sandbox, formal, formal_report as report
-from .milestones import Archive, PHASES, archive_path
+from .milestones import Archive, PHASES, VerificationDirectory, archive_path
 from .state_store import open_state, record_step, snapshot
 from .edit_ab import SEEDS
 
@@ -150,7 +150,7 @@ def simulate(drive, assets, *, destroy):
     calls = []
 
     def new_vm():
-        return tempfile.TemporaryDirectory(prefix="fi-3c-local-")
+        return VerificationDirectory(prefix="fi-3c-local-")
 
     vm = new_vm()
 
@@ -282,7 +282,7 @@ def main():
         worker(Path(sys.argv[1]), sys.argv[2])
         return
     assets = Path(os.environ["FI_WORK_DIR"]).resolve()
-    with tempfile.TemporaryDirectory(dir=archive_path(tempfile.gettempdir())) as directory:
+    with VerificationDirectory(dir=archive_path(tempfile.gettempdir())) as directory:
         path = Path(directory)
         direct = simulate(path / "continuous-drive", assets, destroy=False)
         recovered = simulate(path / "recovered-drive", assets, destroy=True)

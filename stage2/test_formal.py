@@ -32,9 +32,9 @@ class FormalContracts(unittest.TestCase):
         ColabContract().check_release_cell(book, "stage3c-sr100-v2")
 
     def test_interrupted_and_tampered_milestones(self):
-        from .milestones import Archive, archive_path
+        from .milestones import Archive, VerificationDirectory, archive_path
 
-        with tempfile.TemporaryDirectory(dir=archive_path(tempfile.gettempdir())) as name:
+        with VerificationDirectory(dir=archive_path(tempfile.gettempdir())) as name:
             root = Path(name)
             local = root / "base.zip"
             local.write_bytes(b"frozen")
