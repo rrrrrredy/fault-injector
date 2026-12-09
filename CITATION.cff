@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: Please cite the paper when using these evaluation artifacts.
+title: 'Gain, Harm, and Scope in Coding-Agent Patch Review: Real-World Paired Evidence,
+  Budget Interactions, and Pre-Write Gating Limits'
+type: software
+authors: &id001
+- family-names: Luo
+  given-names: Song
+  affiliation: Independent Researcher
+  email: luosongred@gmail.com
+  orcid: https://orcid.org/0009-0002-1837-4089
+repository-code: https://github.com/rrrrrredy/fault-injector
+license: Apache-2.0
+preferred-citation:
+  type: unpublished
+  title: 'Gain, Harm, and Scope in Coding-Agent Patch Review: Real-World Paired Evidence,
+    Budget Interactions, and Pre-Write Gating Limits'
+  authors: *id001
+  year: 2026
+  doi: 10.5281/zenodo.25003384
+  url: https://doi.org/10.5281/zenodo.25003384
+repository-artifact: https://huggingface.co/datasets/RedinGhost/fi-review-evidence
+url: https://github.com/rrrrrredy/fault-injector

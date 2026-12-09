@@ -1,0 +1,40 @@
+{
+  "bibtex_cited_keys": 23,
+  "census_private_registration_count": 15,
+  "census_registration_count": 28,
+  "census_rows": 14,
+  "code_distribution": "links_only",
+  "github_release": "https://github.com/rrrrrredy/fault-injector/releases/tag/paper-v1.0.0",
+  "github_release_tag": "paper-v1.0.0",
+  "github_repository": "https://github.com/rrrrrredy/fault-injector",
+  "hf_dataset": "https://huggingface.co/datasets/RedinGhost/fi-review-evidence",
+  "production_doi": "10.5281/zenodo.25003384",
+  "public_scope_rulings": 151,
+  "public_sessions": 656,
+  "publication_date": "2026-12-09",
+  "scope_rulings_withheld": 39,
+  "session_coverage": {
+    "1b": {
+      "full_sessions": 232,
+      "public_sessions": 144,
+      "suppressed_sessions": 88
+    },
+    "2b": {
+      "full_sessions": 480,
+      "public_sessions": 480,
+      "suppressed_sessions": 0
+    },
+    "v3": {
+      "full_sessions": 48,
+      "public_sessions": 16,
+      "suppressed_sessions": 32
+    },
+    "v4": {
+      "full_sessions": 48,
+      "public_sessions": 16,
+      "suppressed_sessions": 32
+    }
+  },
+  "status": "public_release",
+  "zenodo_record": "https://zenodo.org/records/25003384"
+}

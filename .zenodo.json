@@ -1,0 +1,36 @@
+{
+  "access_right": "open",
+  "creators": [
+    {
+      "affiliation": "Independent Researcher",
+      "name": "Luo, Song",
+      "orcid": "0009-0002-1837-4089"
+    }
+  ],
+  "description": "<p>Paired coding-agent patch review with separate ledgers for issue-time gain, protected-behavior harm, and scope expansion. The public dataset contains a screened release subset and accompanying provenance pointers.</p><p>Contact: luosongred@gmail.com</p><p>The paper, original figures, and curated observations are available under CC BY 4.0. Evaluation code in the linked repository remains Apache-2.0. Third-party evidence retains its upstream terms.</p>",
+  "doi": "10.5281/zenodo.25003384",
+  "language": "eng",
+  "license": "cc-by-4.0",
+  "publication_date": "2026-12-09",
+  "publication_type": "preprint",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/rrrrrredy/fault-injector",
+      "relation": "isSupplementedBy",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "https://github.com/rrrrrredy/fault-injector/releases/tag/paper-v1.0.0",
+      "relation": "isSupplementedBy",
+      "resource_type": "software"
+    },
+    {
+      "identifier": "https://huggingface.co/datasets/RedinGhost/fi-review-evidence",
+      "relation": "isSupplementedBy",
+      "resource_type": "dataset"
+    }
+  ],
+  "title": "Gain, Harm, and Scope in Coding-Agent Patch Review: Real-World Paired Evidence, Budget Interactions, and Pre-Write Gating Limits",
+  "upload_type": "publication",
+  "version": "1.0.0"
+}

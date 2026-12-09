@@ -1,1 +1,4 @@
 * text=auto eol=lf
+
+# Preserve the bytes covered by the public release checksums.
+public_release/** -text !eol

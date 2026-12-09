@@ -1,5 +1,13 @@
 # Fault-Injector
 
+## 论文预印本 · Preprint
+
+**Gain, Harm, and Scope in Coding-Agent Patch Review: Real-World Paired Evidence, Budget Interactions, and Pre-Write Gating Limits**
+
+[Zenodo DOI](https://doi.org/10.5281/zenodo.25003384) · [PDF](public_release/paper/main.pdf) · [English guide](public_release/README.md) · [中文导读](public_release/README.zh-CN.md) · [Hugging Face 数据集](https://huggingface.co/datasets/RedinGhost/fi-review-evidence).
+
+评测框架沿用 Apache-2.0。论文、原创图表及公开观测汇编采用 CC BY 4.0。详见[许可说明](LICENSES.md)。
+
 ## Stage 3C 单臂 100 步与未见家族配对评估
 
 在 Colab Latest 选择一张 G4、A100 或 H100，点击“全部运行”，在首格确认 Google Drive 授权。首格先建立宿主专用挂载，再拉取冻结代码、安装依赖、启动模型。挂载等待时间为 10 分钟，后续各格复用同一挂载。保持默认的 `START_NEW = False` 即可自动接续当前冻结提交最近创建的运行。如需从 Base 重做一次，将开关设为 True；新开运行后恢复默认值，以便断线时续接。[打开 Stage 3C v2 Notebook](https://colab.research.google.com/github/rrrrrredy/fault-injector/blob/stage3c-sr100-v2/notebooks/fi_stage3c_sr_100.ipynb)

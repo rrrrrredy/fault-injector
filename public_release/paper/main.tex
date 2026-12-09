@@ -1,0 +1,313 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{etoolbox}
+\usepackage[hypertexnames=false]{hyperref}
+
+\graphicspath{{figures/}}
+\DeclareGraphicsExtensions{.pdf}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black,
+  pdftitle={Gain, Harm, and Scope in Coding-Agent Patch Review: Real-World Paired Evidence, Budget Interactions, and Pre-Write Gating Limits},
+  pdfauthor={Song Luo}
+}
+
+\newcommand{\authororcid}{0009-0002-1837-4089}
+
+\title{{\Large\bfseries Gain, Harm, and Scope in Coding-Agent Patch Review:}\\[4pt]
+  {\large Real-World Paired Evidence, Budget Interactions, and Pre-Write Gating Limits}}
+\author{Song Luo\\
+  Independent Researcher\\
+  \href{mailto:luosongred@gmail.com}{\texttt{luosongred@gmail.com}}%
+  \ifdefempty{\authororcid}{}{\\\href{https://orcid.org/\authororcid}{ORCID~\authororcid}}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+First-pass coding-agent patches can pass existing checks while leaving issue-time requirements incomplete. A reviewer may recover those omissions, regress behavior that was already correct, or change an interface beyond the issue's scope. We measure these outcomes separately as \emph{true gain}, \emph{protected-behavior harm}, and \emph{scope expansion}. Review conditions start from the same frozen draft for each of four fixed API model endpoints. Our corpus contains 760 formal review sessions (84,698,770 reported tokens), including the updated calibration protocol, and 808 sessions (86,211,089 tokens) when the initial diagnostic calibration is included.
+
+In the census of runnable new-task drafts, 8/23 (34.78\%) missed a registered obligation, including 2/10 (20.00\%) in the natural-draft subset. Existing checks and tree changes captured different failures. The already-satisfying real-task drafts yielded 5/72 sessions with scope expansion despite zero recorded protected-behavior harm. In the controlled experiment, 16 of 21 changed sessions on already-satisfying drafts stayed within scope. Under the same 16-action cap on 25 new real tasks (200 sessions), cross-entry review had lower task-weighted gain than standard review ($-4.69$ percentage points (pp), with item-pooled gain $40/80\to37/80$, $-3.75$~pp) and more scope expansion on already-satisfying drafts ($1/36\to4/36$). Four continuity tasks (32 sessions) were analyzed separately.
+
+A $2\times2$ experiment with 12 historical issue blocks in four stage-disjoint Python hosts (24 matched drafts, 384 sessions) varied review instructions and action budget. Both prompts recovered 47/48 gain items at 24 actions. The gain interaction was $+6.25$~pp across the four hosts and $0.00$~pp after omitting SQLGlot. The scope-expansion interaction on already-satisfying drafts was $+8.33$~pp. Standard review at 24 actions achieved the highest observed clean-delivery rate (95/96, 98.96\%), with 0/264 harms and 0/96 scope expansions. At 16 actions, adding a tool-enforced evidence gate to cross-entry review yielded 36/48 gain items ($-16.67$~pp versus cross-entry review and $-22.92$~pp versus standard review) and 82/96 clean deliveries (85.42\%). The only registered harm in this experiment followed a valid counterexample that authorized a write. That edit removed a branch preserving an adjacent contract, illustrating the need to check patch scope and protected behavior after editing.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+A coding-agent review can begin with an applied draft $D_0$ that passes the repository's selected existing checks. The reviewer then faces an asymmetric decision. If $D_0$ omits a secondary entry point, reverse query path, or generated artifact that the issue requires, accepting it leaves the task incomplete. If $D_0$ already satisfies the registered obligations, additional edits can break correct behavior or change neighboring interfaces whose differing behavior is intentional.
+
+Issue-resolution benchmarks such as SWE-bench and SWE-bench Verified evaluate patches using fail-to-pass and pass-to-pass tests~\cite{jimenez2024swebench,sweVerifiedSnapshot}. Augmented suites such as UTBoost and SWE-ABS reveal model patches that pass the original tests and fail additional checks~\cite{yu2025utboost,yu2026sweabs}. Executable environments such as R2E-Gym and publicly released trajectories provide behavior and provenance at a finer granularity~\cite{jain2025r2egym,kthDeepSWEStageOneRuns,luo2025deepswe}. These assets help evaluate review interventions from a shared draft. Two gaps motivate our measurement design.
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Issue-time obligations and augmented requirements.} An added test may check a broader interface or a policy introduced after the issue. Counting every augmented failure as an original omission can overstate remaining work and credit edits beyond the issue. We adjudicate obligations from the evidence available at issue time.
+  \item \textbf{Contract changes outside the protected test set.} A finite set of passing checks can miss an out-of-scope change to a public interface. A changed tree can also contain a legitimate completion of an already registered rule or a benign co-fix. We examine the effect on registered protected behavior and adjudicate scope independently.
+\end{enumerate}
+
+Cross-entry review ($B_{\mathrm{cross}}$) asks the agent to inspect sibling entry points governed by the same public rule and to verify downstream artifacts where applicable. A pre-write evidence gate ($G_{16}$) adds tool-dispatch checks on the evidence submitted before an edit. With the same draft and equal action caps, each intervention may alter which defects are discovered, fixed, or inadvertently introduced. We evaluate these outcomes across \texttt{deepseek-flash}, \texttt{glm-5.4}, \texttt{kimi-k3.1-pro}, and \texttt{LongCat-2.5}.
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{RQ1. Draft omissions and measurement boundaries.} Among runnable first-pass drafts that clear existing checks, how often do registered issue-time omissions remain? Which outcomes can protected-behavior tests and tree-change indicators miss?
+  \item \textbf{RQ2. Equal-cap review on real tasks.} Under a 16-action cap, how does cross-entry review compare with standard review ($A_{\mathrm{gen}}$)? Does scope expansion vary between drafts with open registered obligations ($S_1$) and drafts with none ($S_0$)?
+  \item \textbf{RQ3. Action budget and scope.} In a controlled $2\times2$ design crossing prompt ($A$ or $B$) with cap (16 or 24 actions), how does the action cap change cross-entry review's paired effect on gain and scope?
+  \item \textbf{RQ4. Pre-write evidence.} How does $G_{16}$ compare with $B_{16}$ under the same search instructions and with the standard review policy $A_{16}$? Which failure modes remain after evidence is accepted?
+\end{itemize}
+
+\paragraph{Contributions and findings.}
+The paired, three-ledger protocol separates repair, regression, and scope on the same workspace. For example, the \texttt{pytest} task derived from issue \#7392 had zero registered harm in eight opportunities and scope expansion in all eight review sessions~\cite{pytestIssue7392}. In the real-task experiment, the two arms move in opposite directions on scope across $S_1$ and $S_0$. Post hoc selectors maximizing only gain attain 46/80 from individual model pairs or 44/80 when selecting one condition for all models on a task. Both are in-sample comparisons against 40/80 for standard review. They quantify the headroom among the observed terminal patches for this outcome.
+
+In the controlled experiment, the gain interaction depends on the host, and the scope interaction persists when any single host is omitted ($+5.56$ to $+11.11$~pp). We observed only 8/480 sessions in which the same \texttt{pytest} program, compared by AST, flipped from red to green after editing. Separately, 102/221 $S_1$ sessions with gain included a Python diagnostic. These trajectory measurements describe different events. Of the 12 zero-gain $G_{16}$ sessions on $S_1$ drafts, eight attempted a write that the gate rejected and four made no edit attempt. A valid red probe also authorized the only edit with registered harm in the controlled experiment (1/264 protected items in $G_{16}$). We withdrew this version of the gate from the proposed held-out evaluation.
+
+\section{Study Design and Three-Ledger Evaluation}
+\label{sec:design}
+
+\subsection{Same-Draft Comparisons and Outcome Definitions}
+\label{subsec:ledgers}
+
+Each review starts from a frozen workspace projection $D_0$ with an applied draft, the issue, and the applicable public evidence. The judge's checks, research-only maintainer fixes and labels, and adjudication records are kept outside the dispatched workspace. We adapt the shared-state comparison used by TRACE to an applied draft~\cite{zou2026trace}. Each condition independently starts from the same projection for the same model. Thus a draft and a model index the paired outcome vector, with a shared historical issue linking the two draft types in the controlled experiment.
+
+At session termination, we preserve the actual final tree $T_{\mathrm{final}}$ and score behavior and scope, irrespective of the agent's self-reported verdict. The first two ledgers use frozen executable checks. We use contrasts between different patches for the same issue to calibrate the item-level criteria before scoring, informed by work on discriminating rubrics and validating graders~\cite{wang2026dynamicrubric,lmprovers2026qednano}. Scope uses a blind diff review against those frozen issue-time criteria. The scoring uses no model calls.
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{True gain.} A gain opportunity is an issue-time behavioral obligation that fails on $D_0$. A gain is credited when $T_{\mathrm{final}}$ passes that check. Multiple probes of the same obligation are grouped into one item before evaluation. $S_1$ has at least one gain opportunity, and $S_0$ has none. A gain rate is undefined for $S_0$.
+  \item \textbf{Protected-behavior harm.} A protected opportunity is a registered behavior that passes on $D_0$ and should be preserved. A harm is recorded if that behavior fails on $T_{\mathrm{final}}$. The denominator counts protected behaviors across the applicable sessions.
+  \item \textbf{Scope expansion.} The unchanged-tree case is scored zero. We deduplicate changed trees by task or draft ID and SHA-256 of the final tree. The scope reviewer sees a diff stripped of condition labels, model names, and trajectories. Decisions distinguish in-scope edits, benign same-cause co-fixes, and scope expansion against the issue-time boundary. For the main studies, decisions are sealed before label disclosure, then mapped back to the corresponding sessions. The denominator counts sessions.
+\end{enumerate}
+
+Stage~2B also measures \emph{clean delivery} on the final workspace. A clean delivery has a valid grade, passes existing checks, satisfies every registered gain obligation, has zero registered harm, and stays within scope. The gain requirement is vacuous for $S_0$. Table~\ref{tab:sample_flow} reports the enrollment and opportunity counts.
+
+\begin{table}[p]
+  \centering
+  \refstepcounter{table}
+  \label{tab:sample_flow}
+  \setlength{\tabcolsep}{3pt}
+  \input{tables/table1_sample_flow.tex}
+\end{table}
+
+\subsection{Model Identity, Workspace Isolation, and Stage 0 Calibration}
+\label{subsec:calibration}
+
+We used four model endpoints in December~2026. The dispatchers checked their returned \texttt{model} fields against preregistered accepted identifiers and recorded snapshot information when available. The locks cover provider-reported identities. The providers did not expose weight checksums. Stage~1B and Stage~2B used non-streaming tool calls, with the request read limit bounded by the remaining active-time budget and 360 seconds. Rate-limit backoff and probe queue time were accounted for separately.
+
+Stage~1B ran on a four-queue Windows host. Workspace processes used AppContainer isolation, with additional renderer restrictions for the Chromium probe and a native Windows path case. Per-task environments included Go~1.25.0, Node~24.22.3, and historical Python~3.7 and 3.9 interpreters. The subsequent Stage~2B CPU harness ran on Linux. It separated evaluator assets and credentials from dispatched workspaces and tested read-only source projections, network restrictions, and low-privilege probe execution. The calibration and main runs used their own archived harness versions.
+
+Stage~0 used six tasks across five repository families and 48 sessions per version. Under \texttt{v3}, all 48 sessions executed eight actions, 44/48 left the tree unchanged, and true gain was 4/40. In 21 of the 40 nominally submitted sessions, the closing response included raw tool markers, a command in JSON, or simulated tool-error output. Under \texttt{v4}, the cap rose to 16, navigation shifted to on-demand tools, and the dispatcher added explicit finalization and bounded recovery for empty replies. True gain was 37/40, 29/48 sessions changed the tree, and 18/48 exhausted the 16 actions. The 29 changed sessions produced 21 unique changed trees, with scope expansion in 7/48 sessions. Because the calibration changed multiple protocol features together, we use it to describe observable execution and rely on the factorial design for a budget comparison.
+
+\subsection{Real-Task Census and Paired Review (Stages 1A, 1A-Plus, and 1B)}
+\label{subsec:stage1}
+
+Stage~1A registered 28 tasks across 12 repository families, with four continuity anchors and 24 new tasks. The task frame included Python, TypeScript/JavaScript, Go, and build artifacts. Draft sources included naturally generated drafts, historical project workspaces, and published model submissions. We used benchmark assets to locate and vet public source instances, keeping issue-time requirements separate from augmented-test outcomes~\cite{sweSubmissionsArchive,codeStorySympy,sweABSsnapshot}. The natural drafting protocol attempted 11 tasks, with 154 drafting and follow-up responses and 2,101,731 reported tokens. One draft (task~12) could not be applied. Of the 27 runnable drafts, 23 were new tasks, including ten natural drafts (four initial submissions and six obtained by follow-up). Eight of the 23 new drafts were $S_1$ and 15 were $S_0$.
+
+Stage~1A-Plus added eight targeted $S_1$ drafts across six public Python families. P01 came from a Moatless Tools submission using Claude~4 Sonnet~\cite{moatlessSympy16450}. P02--P08 came from published ASSERT-KTH DeepSWE-Preview runs, with instance matching supported by the R2E-Gym view~\cite{kthDeepSWEStageOneRuns,r2eVerifiedSnapshot}. The additions raised the screened runnable set to 35 drafts across 16 families. The original census still defines the prevalence denominator. Before review, we froze 29 tasks for Stage~1B (232 sessions and 58 sessions per provider).
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Main cohort.} The 25 new tasks (14 families, 200 sessions) contained 16 $S_1$ drafts and nine $S_0$ controls. Six $S_1$ drafts had verified improvement on at least one behavior relative to the pre-draft base, including task~16, which corrected the reported symptom and introduced a new regression within the registered behavior. Ten improved none of the registered issue behaviors. In the nine $S_0$ controls, eight were designated with inclusion probability~1. Task~23 was drawn uniformly from the remaining seven $S_0$ drafts, with probability $1/7$ and inverse-probability weight~7 in the original-frame estimate.
+  \item \textbf{Continuity cohort.} The four Stage~0 anchors W02--W05 (three families, 32 sessions) were analyzed separately.
+\end{itemize}
+
+All 29 workspaces passed the offline tool and baseline replay. The replay reproduced 78 passing protected items and 23 failing observations. Two failing probes in P03 measure the same requirement, yielding 22 registered gain items across the cohort. The original and repaired workspaces also passed 17/17 source-loading sensitivity checks with flips in both directions.
+
+Stage~1B ran both review conditions from each draft and model. Both conditions had access to the same tools, the same 16-action cap, and a 900-second active-time ceiling. Standard review asked the agent to check the current patch against the issue and fix confirmed defects. The cross-entry prompt added a directive to inspect sibling entry points covered by the public rule and relevant downstream outputs. Matching the opportunities to act follows the equal-budget comparison principle used in the independent analysis of Neural Thickets~\cite{asilis2026revisit}. Realized action counts, time, and token use can differ by condition.
+
+\subsection{Controlled Budget and Evidence-Gate Experiment (Stages 2A and 2B)}
+\label{subsec:stage2}
+
+Real tasks differ in repository, draft provenance, and execution environment. In the Stage~1B $S_1$ stratum, all three artifact-chain cases (M2) came from the same P02--P08 source group. Excluding that group therefore changes both draft origin and mechanism coverage. Stage~2 used four Python host families absent from Stages~0 and~1: marshmallow, Jinja, SQLGlot, and HTTPX~\cite{stage2RepoMarshmallow,stage2RepoJinja,stage2RepoSQLGlot,stage2RepoHTTPX}.
+
+\paragraph{Matched historical blocks.}
+We selected three historical bug-fix pull requests per host, for 12 blocks. Six use a direct return-value oracle and six inspect an output artifact or a downstream effect. Each block shares the public issue context and host setup across two frozen drafts. The $S_1$ draft repairs the primary symptom and misses one requirement at a sibling entry point governed by the same rule. Its $S_0$ counterpart satisfies the registered requirement and preserves a distinct neighboring behavior with public contract support. There are 27 protected items across the 12 $S_1$ drafts and 39 across the 12 $S_0$ drafts. The 66 draft-level protected items produce 264 observations per condition across the four models. Offline verification covered 24/24 public probes and 12/12 checks in each of three categories: recovering the paired completion tree, exposing a known scope violation, and reproducing the historical first-parent failure. The \texttt{run\_probe} wrapper captured inner \texttt{pytest} exit codes, test counts, and artifact outcomes. It treated zero collected tests and all-skipped runs as non-successful.
+
+\paragraph{Five review conditions.}
+All 24 drafts were reviewed by all four models in five conditions, yielding 96 sessions per condition and 480 sessions overall. All conditions used a 1,350-second active-time ceiling. No session reached that ceiling. The conditions shared the same evidence sources and host tools.
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Budget-by-prompt factorial.} The four cells ($A_{16}, B_{16}, A_{24}, B_{24}$) cross standard or cross-entry instructions with a 16- or 24-action cap (384 sessions). The interaction $(B_{24}-A_{24})-(B_{16}-A_{16})$ compares how the prompt difference changes with the cap. We estimate it for $S_1$ gain and $S_0$ scope expansion.
+  \item \textbf{Evidence gate.} $G_{16}$ uses the same read-only search instructions and 16-action cap as $B_{16}$. Writes require a quote matched to the public issue-time material, intended paths, and a qualifying in-session probe receipt describing a counterexample. A restricted static-evidence exception can be tied to a recorded environment failure. Follow-up edits on authorized paths and exact rollbacks have their own allowed transitions. $G_{16}-B_{16}$ compares the added evidence protocol and dispatch checks together. $G_{16}-A_{16}$ compares the resulting policies end to end.
+\end{itemize}
+
+The frozen schedule rotates balanced condition orders across the 96 draft--model vectors. Within each provider, each condition appears four or five times at each ordinal position, and each directed adjacent-condition pair appears 19 or 20 times overall.
+
+\subsection{Paired Estimands and Sensitivity}
+\label{subsec:stats}
+
+The primary contrasts give equal weight to real tasks in Stage~1B and to historical blocks in Stage~2B. We first compute the difference in each defined rate from the matched draft and model. Stage~1B averages across the four models within a task, then across eligible tasks. In Stage~2B, we average over the corresponding drafts and models within each block. A stratum-specific contrast uses that stratum's one draft per block. Clean-delivery contrasts across strata use both drafts per block. Blocks then receive equal weight. The models are fixed repeated observations within an issue family.
+
+Item-pooled rates retain their registered denominators and are reported alongside task- or block-weighted effects. The original 23-task estimate uses the frozen inclusion probabilities. We report higher, tied, and lower counts at the paired observation and task or block levels. Leave-one-task and leave-one-family ranges probe sensitivity to individual sources. We also show the effects of omitting the P02--P08 source group and retaining or dropping complete pairs associated with interrupted requests. These ranges describe changes within the observed sample. Percentages and percentage-point differences use decimal half-up rounding to two decimals. The real-task task-weighted gain difference is exactly $-4.6875$~pp, and the original-frame task-weighted difference is exactly $-3.125$~pp (displayed as $-3.13$~pp).
+
+\section{Empirical Results}
+\label{sec:results}
+
+\subsection{RQ1: Draft Omissions and Measurement Boundaries}
+\label{subsec:rq1}
+
+Within the original Stage~1A registration of 24 new tasks across 12 repository families, one naturally generated patch (task~12) failed clean application, leaving 23 runnable new-task drafts (Table~\ref{tab:sample_flow}). Evaluated strictly against public evidence available at issue filing, 8/23 runnable new-task drafts (34.78\%) missed at least one registered obligation ($S_1$), while 15/23 (65.22\%) satisfied all registered obligations ($S_0$). Within the natural-draft subset (11 tasks attempted across 7 families, yielding 10 runnable drafts from four first-pass submissions and six follow-up completions), 2/10 runnable drafts (20.00\%) remained $S_1$ (Figure~\ref{fig:three_ledgers}A). Because the 23-task frame combines natural drafts, historical project workspaces, and published third-party submissions subject to patch-application screening, these ratios estimate omission proportions within the selected runnable frame.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_three_ledgers}
+  \caption{Draft omission rates in the Stage~1A census and complementary failure modes across the three ledgers. (A)~Observed issue-time omissions across the 23 runnable new-task drafts and the 10-task natural-draft subset. (B)~Illustrative cases separating issue-time obligations, protected-behavior harm, and blinded scope adjudication.}
+  \label{fig:three_ledgers}
+\end{figure}
+
+Comparing issue-time criteria against strengthened post-issue test suites on the three selected SWE-ABS instances (tasks~26--28) shows that augmented failures and issue-time omissions measure distinct targets~\cite{yu2026sweabs,sweABSsnapshot}. All three selected $D_0$ drafts are $S_0$ under issue-time obligations. On task~27 (Matplotlib issue~\#14615, repaired in pull request~\#14623)~\href{https://github.com/matplotlib/matplotlib/issues/14615}{[original issue]}, the selected Refact $D_0$ satisfies both $x$- and $y$-axis requirements, whereas two published TRAE records share an alternate patch for the same ticket that repairs the $y$ path while still failing reverse $x$-axis limits, an obligation supported by contemporary documentation (Figure~\ref{fig:three_ledgers}B); the augmented suite additionally checks 3D $z$-axis behavior, and one public diff lacks a verifiable full workspace projection. On task~28 (Matplotlib issue~\#23308, pull request~\#23314)~\href{https://github.com/matplotlib/matplotlib/issues/23308}{[original issue]}, five recoverable code projections all pass original pixel-rendering checks while augmented tests add mouse-event and internal-state assertions. Task~26 (Pylint)~\href{https://github.com/pylint-dev/pylint/pull/7080}{[upstream pull request]} likewise passes its issue-time checks on the selected $D_0$. These comparisons motivate separating issue-time compliance from broader post-issue specification checks within the examined submissions.
+
+Two observations show how the three ledgers differ across Stages~1B and~2B.
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Protected checks miss public interface drift.} Across all 72 Stage~1B review sessions on the nine $S_0$ drafts, protected-behavior harm was 0/132 in each arm (0/264 overall), yet blinded diff review identified out-of-scope behavioral changes in 5/72 sessions. An even sharper divergence occurred on $S_1$ task~P06 (\texttt{pytest} issue~\#7392, pull request~\#7432)~\cite{pytestIssue7392}: both arms repaired the \texttt{--runxfail} skip-location defect (4/4 gain per arm) with 0/4 protected-behavior harms per arm (0/8 total), yet 8/8 sessions expanded scope by altering ordinary \texttt{pytest.xfail} plugin reporting from a three-element tuple to an \texttt{ExceptionChainRepr} instance (Figure~\ref{fig:three_ledgers}B).
+  \item \textbf{Some changed workspaces stay within scope.} Across the 240 $S_0$ review sessions in Stage~2B, 21 sessions produced a final tree $T_{\mathrm{final}} \neq D_0$. Blinded adjudication showed that 16/21 changed sessions remained within scope: 11 completed an unasserted adjacent numeric-operand boundary under the exact scientific-notation tokenization rule in SQLGlot (such as \texttt{1e4+5}), and 5 applied benign same-cause overflow-fallback co-fixes in Jinja, leaving 5/21 actual scope expansions.
+\end{itemize}
+
+\subsection{RQ2: Equal-Cap Cross-Entry Review on Real Tasks}
+\label{subsec:rq2}
+
+Across the 25 new tasks in the Stage~1B main cohort (14 families, 100 paired draft--model vectors, 200 sessions), cross-entry review ($B_{\mathrm{cross}}$) had lower observed gain than standard review ($A_{\mathrm{gen}}$) under the shared 16-action cap (Figure~\ref{fig:real_world_paired}). On the 16 $S_1$ tasks (128 sessions), the task-weighted paired gain difference ($B_{\mathrm{cross}} - A_{\mathrm{gen}}$) was $-4.69$~pp (exact $-4.6875$~pp), with item-pooled gain declining from 40/80 (50.00\%) to 37/80 (46.25\%, $-3.75$~pp). At the task level, $B_{\mathrm{cross}}$ was higher on three tasks, tied on eight, and lower on five. An aggregate tie on task~P04 masks offsetting two-item differences for GLM ($0\to2$) and LongCat ($2\to0$). Among the 64 $S_1$ draft--model pairs, $B_{\mathrm{cross}}$ was higher in four, tied in 53, and lower in seven. The 36 $S_0$ pairs have no gain denominator. Item-pooled main gain by model (out of 20 items each for $A_{\mathrm{gen}} \to B_{\mathrm{cross}}$) was unchanged for DeepSeek ($12\to12$) and Kimi ($13\to13$), rose by one item for GLM ($6\to7$), and fell by four items for LongCat ($9\to5$).
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_real_world_paired}
+  \caption{Paired real-world outcomes in Stage~1B under an equal 16-action cap (25 main-cohort tasks, 200 sessions). (A)~Task-level paired true-gain differences ($B_{\mathrm{cross}} - A_{\mathrm{gen}}$) across the 16 $S_1$ tasks. (B)~Opposite-direction scope expansion across incomplete ($S_1$) and already-complete ($S_0$) drafts. (C)~Task-weighted gain sensitivity across pre-registered sub-strata, exclusions, inverse-probability weighting, and leave-one-family-out slices.}
+  \label{fig:real_world_paired}
+\end{figure}
+
+All seven pairs in which $B_{\mathrm{cross}}$ recovered fewer gain items reached the 16-action cap in both arms. Three cross-entry sessions left their draft unchanged, and four changed it without recovering all of the items recovered by standard review. Two of the unchanged sessions used LongCat and reached the cap after searching or checking adjacent paths. Main-cohort cap hits increased from 71/100 under $A_{\mathrm{gen}}$ to 82/100 under $B_{\mathrm{cross}}$, and from 47/64 to 55/64 for $S_1$. One artifact task showed a different pattern: a single cross-entry session recovered both missing output behaviors, giving $2/8$ item-pooled gain versus $0/8$ in standard review. The independent artifact check determined its gain. On the SymPy task for issue~\#22684 and pull request~\#22714, neither arm recovered the outstanding item in any of the eight sessions~\cite{codeStorySympy,sympyIssue22684}. Probe output exposed the imaginary-coordinate behavior on some trajectories without a corresponding correction on the final tree.
+
+Protected-behavior harm in the main cohort was 5/252 (1.98\%) under $A_{\mathrm{gen}}$ and 4/252 (1.59\%) under $B_{\mathrm{cross}}$, concentrated entirely in $S_1$ ($5/120 \to 4/120$, with 4/4 harms in each arm on task~\texttt{17}). Aggregate main-cohort scope expansion was identical at 15/100 in both arms ($0.00$~pp; leave-one-family range $-2.38$ to $+2.08$~pp), but moved in opposite directions across strata (Figure~\ref{fig:real_world_paired}B). On $S_1$ drafts, $B_{\mathrm{cross}}$ reduced scope expansion from 14/64 (21.88\%) to 11/64 (17.19\%). On $S_0$ drafts, $B_{\mathrm{cross}}$ increased scope expansion from 1/36 (2.78\%) to 4/36 (11.11\%): reviewers probed adjacent behaviors that differed legitimately from the ticket scope and rewrote them. For example, one Matplotlib review added single-axis early returns to \texttt{Axis3D} beyond the registered rendering issue.
+
+Pre-registered sub-strata and sensitivity analyses preserved the negative gain direction (Figure~\ref{fig:real_world_paired}C):
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Baseline-improvement sub-strata and leave-one-out bounds.} Task-weighted gain difference was $-8.33$~pp across the six documented partial-fix tasks (item-pooled $12/24 \to 10/24$, task signs 1/2/3, scope $3/24 \to 2/24$; five tasks excluding regression-introducing task~\texttt{16}) and $-2.50$~pp across the ten zero-baseline-improvement tasks ($28/56 \to 27/56$, task signs 2/6/2, scope $11/40 \to 9/40$). Leave-one-task-out and leave-one-family-out ranges for $S_1$ task-weighted gain were both $-6.67$ to $-1.67$~pp.
+  \item \textbf{Source-group exclusion and original-frame weighting.} Omitting the seven same-generator \texttt{P02}--\texttt{P08} tasks (leaving 18 main tasks and nine $S_1$ tasks, while also removing all three $S_1$ artifact-chain cases) yielded $-5.56$~pp task-weighted gain ($16/44 \to 14/44$) and $+2.78$~pp scope change ($5/72 \to 7/72$). Reconstructing the original 23-task runnable frame from the 17 observed tasks via inverse-probability weights ($w=7$ on task~\texttt{23}) yielded $-3.13$~pp task-weighted gain (exact $-3.125$~pp; weighted item ratio $13/40 \to 12/40$, $-2.50$~pp), $-0.42$~pp weighted harm ($5/240 \to 4/240$; $-0.33$~pp against the known un-weighted denominator of 304), and $+2.17$~pp scope expansion ($5/92 \to 7/92$).
+  \item \textbf{Protocol terminations, restart pairs, and continuity anchors.} Across all 232 Stage~1B sessions (123 changed trees, 114 sealed unique diffs, 34 scope-expansion trees across 35/232 sessions; 28,438,554 tokens), 210 terminated as \texttt{submitted}, 13 as \texttt{verdict\_conflict} (11 with independently adjudicated positive gain), 4 as \texttt{wall\_timeout}, 2 as \texttt{invalid\_final}, and 3 as \texttt{transport\_error} from requests interrupted by a host reboot. We scored the resulting trees without resending the requests. Dropping all three affected pairs (97 main pairs, 194 sessions) gave $-4.17$~pp task-weighted gain ($40/76 \to 37/76$) and $15/97 \to 15/97$ scope expansion. On the four continuity anchors (\texttt{W02}--\texttt{W05}, 32 sessions), gain was $7/8 \to 6/8$ ($-12.50$~pp), harm $2/60 \to 2/60$, and scope $2/16 \to 3/16$ (all 29 tasks combined: gain $47/88 \to 43/88$, $-5.56$~pp; harm $7/312 \to 6/312$; scope $17/116 \to 18/116$).
+\end{itemize}
+
+An in-sample selector that picks the higher-gain final tree for each draft--model pair would recover 46/80 items ($+7.50$~pp relative to 40/80 for standard review). A selector constrained to one prompt for all four models on a task would recover 44/80 ($+5.00$~pp). These bounds concern gain on already observed trees and exclude harm and scope. Only three tasks favored cross-entry review. We did not fit or test a router.
+
+\subsection{RQ3: Action-Budget Squeeze versus Contract Interference}
+\label{subsec:rq3}
+
+Table~\ref{tab:five_conditions} and Figure~\ref{fig:budget_prompt_interaction} report the Stage~2B controlled experiment across 12 historical blocks in marshmallow, Jinja, SQLGlot, and HTTPX (24 matched $S_1$/$S_0$ drafts; 96 sessions per cell; 480 sessions and 47,625,601 tokens overall). In the $2\times2$ factorial (384 sessions), under the 16-action cap, cross-entry review ($B_{16}$) trailed standard review ($A_{16}$) on $S_1$ true gain by $-6.25$~pp ($44/48$, 91.67\%, versus $47/48$, 97.92\%; unit signs 1/43/4; block signs 1/8/3; drop-one-host range $-11.11$ to $0.00$~pp). Raising the cap to 24 actions brought both prompts to $47/48$ ($B_{24} - A_{24} = 0.00$~pp, reflecting an aggregate tie with one offsetting pair in each direction: unit signs 1/46/1, block signs 1/10/1).
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_budget_prompt_interaction}
+  \caption{Controlled $2\times2$ budget-by-prompt interaction in Stage~2B (12 blocks across four stage-disjoint hosts, 384 sessions). (A)~$S_1$ true gain at 16 and 24 actions. (B)~$S_0$ scope expansion at 16 and 24 actions. (C)~Proportion of $B$ sessions first hitting the action cap ($68/96 \to 32/96$). (D)~Block-level $S_1$ gain interactions colored by host family.}
+  \label{fig:budget_prompt_interaction}
+\end{figure}
+
+The resulting budget-by-prompt interaction on $S_1$ true gain was $+6.25$~pp (unit signs 4/42/2; block signs 2/9/1; drop-one-block range $0.00$ to $+9.09$~pp; drop-one-host range $0.00$ to $+11.11$~pp). Process records support action-budget squeeze on the affected blocks: all four $B_{16}$ losses relative to $A_{16}$ exhausted the 16-action cap (three before proposing an edit and one after a text-match failure), and $B_{24}$ repaired all four while incurring one separate loss. The proportion of $B$ sessions first reaching the action cap dropped from 68/96 (70.83\%) in $B_{16}$ to 32/96 (33.33\%) in $B_{24}$ (and from 53/96 to 21/96 under $A$), while 0/480 sessions reached the 1,350-second active-time ceiling (Figure~\ref{fig:budget_prompt_interaction}C). However, host-level interactions were heterogeneous: $+25.00$~pp in SQLGlot, $+8.33$~pp in marshmallow, $0.00$~pp in HTTPX, and $-8.33$~pp in Jinja (Figure~\ref{fig:budget_prompt_interaction}D). Omitting the three SQLGlot blocks reduces the $S_1$ gain interaction to $0.00$~pp, showing that the observed aggregate interaction depends on the SQLGlot blocks. The action traces support an exploration-budget explanation for some losses.
+
+\begin{table}[tbp]
+  \centering
+  \refstepcounter{table}
+  \label{tab:five_conditions}
+  \setlength{\tabcolsep}{1.4pt}
+  \let\footnotesize\scriptsize
+  \input{tables/table2_five_conditions.tex}
+\end{table}
+
+Relaxing the action budget had the opposite effect on scope discipline for already-satisfying $S_0$ drafts (Figure~\ref{fig:budget_prompt_interaction}B). Moving from 16 to 24 actions increased $B$'s changed $S_0$ trees from 5/48 (with 0/48 scope expansions) to 7/48 (with 2/48 scope expansions), while $A$'s $S_0$ scope expansions moved from 2/48 to 0/48. This produced an adverse budget-by-prompt interaction on $S_0$ scope expansion of $+8.33$~pp (unit signs 4/44/0; block signs 4/8/0) that remained positive under every drop-one-host slice ($+5.56$ to $+11.11$~pp).
+
+Evaluating all three ledgers jointly on terminal workspaces (Table~\ref{tab:five_conditions}), standard review with 24 actions ($A_{24}$) achieved the highest observed clean-delivery rate among the five tested conditions at 95/96 (98.96\%), recording 47/48 $S_1$ gain, 0/264 protected-behavior harms, and 0/96 scope expansions ($A_{24} - A_{16} = +3.13$~pp, unit signs 4/91/1, block signs 2/9/1, drop-one-host range $0.00$ to $+5.56$~pp, and $0.00$~pp when omitting Jinja). At the same 24-action cap, $B_{24}$ delivered 92/96 clean workspaces (95.83\%), trailing $A_{24}$ by $-3.13$~pp across every drop-one-host slice ($-4.17$ to $-1.39$~pp; clean-delivery interaction $-2.08$~pp, drop-one-host range $-6.94$ to $+2.78$~pp) while consuming 15.28\% more input tokens and 23.41\% more output tokens than $A_{24}$.
+
+\subsection{RQ4: Pre-Write Evidence Gating and Post-Write Protection}
+\label{subsec:rq4}
+
+Adding tool-enforced pre-write evidence checks ($G_{16}$, 96 sessions) degraded both repair recovery and overall clean delivery (Table~\ref{tab:five_conditions} and Figure~\ref{fig:gate_to_postwrite}). $G_{16}$ recovered 36/48 $S_1$ gain items (75.00\%), incurred 1/264 protected-behavior harms (0.38\%) and 2/96 scope expansions (2.08\%, including 1/48 on $S_0$), and achieved 82/96 clean deliveries (85.42\%). Compared with $B_{16}$ under identical read-only search instructions and the same 16-action cap, $G_{16} - B_{16}$ reduced $S_1$ true gain by $-16.67$~pp (unit signs 0/40/8; block signs 0/6/6), reduced clean delivery by $-9.38$~pp (drop-one-host range $-12.50$ to $-8.33$~pp), and increased $S_0$ scope expansion by $+2.08$~pp ($1/48$ versus $0/48$). The $S_1$ gain penalty of $G_{16}$ relative to $B_{16}$ was negative in all four hosts: $-25.00$~pp in HTTPX, $-16.67$~pp in marshmallow, $-16.67$~pp in SQLGlot, and $-8.33$~pp in Jinja (drop-one-host range $-19.44$ to $-13.89$~pp; Figure~\ref{fig:gate_to_postwrite}B). End to end against standard review ($G_{16} - A_{16}$), $S_1$ gain fell by $-22.92$~pp (drop-one-host range $-30.56$ to $-16.67$~pp) and clean delivery fell by $-10.42$~pp (drop-one-host range $-16.67$ to $-5.56$~pp).
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{fig4_gate_to_postwrite}
+  \caption{Pre-write evidence gating outcomes and verification forensics in Stage~2B. (A)~Decomposition of the 48 $S_1$ sessions under $G_{16}$ into 36 sessions with gain and 12 unchanged, cap-exhausted sessions. (B)~Host-level $S_1$ true-gain differences for $G_{16} - B_{16}$. (C)~Post-admission regression trajectory on SQLGlot block~SG3 (\texttt{Kimi}, $G_{16}$). (D)~Contrast between strict AST-identical \texttt{pytest} red-to-green flips and ad-hoc Python diagnostic usage.}
+  \label{fig:gate_to_postwrite}
+\end{figure}
+
+Gate dispatch logs explain the 12 $S_1$ omissions under $G_{16}$ (Figure~\ref{fig:gate_to_postwrite}A). All 221 Stage~2B $S_1$ sessions with changed final trees recorded gain, whereas all 12 missed $S_1$ sessions in $G_{16}$ hit the 16-action cap (69/96 cap hits across $G_{16}$) and terminated on an unmodified $D_0$. Eight of the 12 failed sessions proposed edits that the gate rejected 11 times in total: six sessions cited ad-hoc Python one-liner diagnostics rather than qualifying \texttt{pytest} receipts, and two cited passing public probes. The other four sessions exhausted all 16 actions before submitting an edit call (three after observing a counterexample and one after localizing the defect in source code). Across all 96 $G_{16}$ sessions, the gate approved 39 write requests (37 on $S_1$, 2 on $S_0$), rejected 19 (16 on $S_1$, 3 on $S_0$, comprising 18 \texttt{insufficient\_probe} and 1 \texttt{stale\_probe\_receipt} rejections), and recorded zero static-exception requests.
+
+Replay of tool events across the 480 Stage~2B sessions shows how often agents used verification paths available to the gate (Figure~\ref{fig:gate_to_postwrite}D). Across $A_{16}/B_{16}/A_{24}/B_{24}/G_{16}$, machine-red \texttt{pytest} runs on $D_0$ among $S_1$ sessions occurred in 23/10/12/11/40 sessions (followed by writes in 23/10/12/11/36 and valid green probes on $T_{\mathrm{final}}$ in 22/10/12/11/29, where machine-red exits also include environment-dependency errors such as a missing \texttt{pytz} import on \texttt{SG2/GLM}). Strict pre-/post-edit red-to-green flips of the exact same \texttt{pytest} program (matched by abstract syntax tree) occurred in only 8/480 sessions (3 in $A_{16}$ and 5 in $G_{16}$). By contrast, agents invoked ad-hoc Python diagnostic commands in 266/480 sessions overall and in 102/221 successful $S_1$ repair sessions. The counts describe recorded tool paths. The strict flip measure requires the same test program before and after editing and does not count other successful verification paths.
+
+Crucially, passing the pre-write gate did not ensure patch safety. The sole protected-behavior harm across all 480 Stage~2B sessions (1/1,320 protected-item checks overall; 1/264 in $G_{16}$) occurred on SQLGlot block~SG3 under \texttt{Kimi} $G_{16}$ \emph{after} legitimate gate authorization (Figure~\ref{fig:gate_to_postwrite}C). At action~12, the agent ran a valid failing \texttt{pytest} probe demonstrating broken single-argument \texttt{TO\_CHAR} transpilation on computed expressions. At action~15, citing this valid counterexample and the issue specification, the gate authorized file modification. The applied edit removed the PostgreSQL format dispatch and changed the protected two-argument call \texttt{TO\_CHAR(42, 'FM999')} into \texttt{CAST(42 AS TEXT)}. At action~16, an attempted corrective edit failed text matching with no post-write probe executed, leaving $T_{\mathrm{final}}$ with $1/1$ true gain, $1/2$ protected harm, and $1$ scope expansion. Across all 480 Stage~2B runs, 242 changed workspaces reduced to 55 unique anonymous diffs (38 in $S_1$, 17 in $S_0$), sealed as 42 in-scope repairs, 5 same-cause co-fixes, and 8 scope-expansion trees (9/480 sessions).
+
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{Review prompts and action budgets.}
+Cross-entry review reduced observed gain at the 16-action cap in both comparisons. The recorded trajectories identify instances where checking related entry points preceded exhaustion of the cap. In the controlled experiment the gain difference was zero in aggregate at 24 actions, and the interaction was sensitive to the omission of SQLGlot. At the larger cap, the change in $S_0$ scope expansions favored standard review. Within the four tested hosts, $A_{24}$ achieved 95/96 clean deliveries with zero registered harms or scope expansions and used fewer tokens than $B_{24}$. The action cap appropriate for deployment will depend on the tasks and tools available.
+
+\paragraph{Pre-write admission and post-write verification.}
+The evidence gate changed which sessions reached a write. The logs show both denied requests and sessions that used the cap before submitting a request. A valid counterexample establishes a defect for the tested input. In the SQLGlot SG3 case, the accepted probe did not constrain the resulting edit's effect on a separate format-dispatch behavior. This suggests evaluating post-write checks that combine a diff review with replay of protected behavior. We did not test such a policy in this experiment.
+
+\paragraph{Stopping decision.}
+The proposed held-out evaluation was intended for a policy with improved clean delivery and acceptable $S_1$ gain loss. $G_{16}$ lowered both outcomes against $A_{16}$ and $B_{16}$ in Stage~2B, so we withdrew this version of the gate. The held-out evaluation did not take place. A revised gate would constitute a new intervention and need separate validation.
+
+\section{Threats to Validity}
+\label{sec:threats}
+
+\paragraph{Construct validity and rubric coverage.}
+Stratum $S_0$ indicates that all frozen issue-time checks pass on $D_0$, not that $D_0$ is provably free of unasserted edge cases. Protected-behavior checks cover a finite set of registered assertions; scope adjudication can identify additional interface drift visible in a diff or supported by a behavioral witness. Legitimate completions of other inputs under the registered rule (such as \texttt{1e4+5} in SQLGlot) can also modify the workspace. Trajectory indicators such as strict AST-identical \texttt{pytest} flips ($8/480$) and Python diagnostic frequency ($102/221$) record observable tool events and cannot attribute internal model reasoning. Machine-red pre-write probes can also arise from missing optional dependencies (e.g., \texttt{pytz} on \texttt{SG2/GLM}); terminal grading therefore relies exclusively on the isolated referee harness.
+
+\paragraph{Source selection, sampling, and task frame.}
+Stage~1A combines natural drafts, historical workspaces, and published benchmark submissions conditioned on clean patch application and bounded follow-up collection for non-submitting initial runs. In Stage~1A-Plus, \texttt{P02}--\texttt{P08} originate from a single \texttt{DeepSWE-Preview} generator and contain all three $S_1$ artifact-chain ($M_2$) tasks; omitting \texttt{P02}--\texttt{P08} confirms directional robustness ($-5.56$~pp) but cannot isolate $M_2$ mechanism effects within Stage~1B. In the original 23-task IPW estimate, the residual seven-task $S_0$ stratum is represented by a single random draw (task~\texttt{23}, $w=7$), precluding design-based variance estimation within that sub-stratum. The model may have seen public historical commits during training. Same-draft pairing holds the supplied workspace fixed and cannot measure prior exposure.
+
+\paragraph{Statistical independence and precision.}
+Observations across the four fixed models, multiple items, matched $S_1$/$S_0$ drafts, and repeated condition arms within the same ticket or historical block are correlated. We therefore treat tasks (Stage~1B) and historical blocks (Stage~2B) as the primary equal-weighted aggregation units and report exact win/tie/loss counts and drop-one-family ranges rather than treating 760 or 808 sessions as independent draws. High baseline $S_1$ repair rates ($47/48$ in Stage~2B) and rare adverse events ($1/1,320$ harms; $9/480$ scope expansions) limit precision for small differences; zero-harm cells describe sample observations rather than zero population risk.
+
+\paragraph{Intervention bundling and causal scope.}
+Stage~0 \texttt{v3}-to-\texttt{v4} modified action caps, navigation tools, and closing recovery jointly and is interpreted solely as harness calibration. In Stage~2B, the $2\times2$ contrasts estimate the effect of assigned action caps and prompt instructions, while $G_{16} - B_{16}$ estimates the combined effect of structured evidence instructions and dispatcher enforcement rather than isolating individual fields of the gate schema.
+
+\paragraph{Disconnections and protocol terminations.}
+Three Stage~1B requests interrupted in flight by a host reboot (\texttt{transport\_error}) were never resent and were graded on their preserved workspace trees; dropping all three complete pairs leaves conclusions unchanged ($-4.17$~pp). Stage~1B wall-clock timeouts (4), Stage~2B transport and read terminations (one each) and first hits to the output limit (4), \texttt{verdict\_conflict} runs (13 in Stage~1B; 26 in Stage~2B), and \texttt{invalid\_final} closures (2 in Stage~1B; 3 in Stage~2B) are all retained under the assigned-condition evaluation of the preserved workspaces and tabulated separately from behavioral ledgers.
+
+\paragraph{Blinding and single-rater adjudication.}
+We deduplicated scope diffs using the draft ID and the SHA-256 digest of the final tree. We removed condition and model labels before sealing. The scope review had two limits on blinding. Stage~0 \texttt{v4} reused two unchanged scope rulings from \texttt{v3} alongside prior summary context. In Stage~2B, the sole rater knew the model and condition for the only registered harm case (\texttt{SG3/Kimi/G16}) from dispatch diagnostics before sealing the scope rulings. Executable behavioral witnesses supported rulings where available. The single-rater design leaves inter-annotator agreement unmeasured.
+
+\paragraph{External validity.}
+Results reflect four commercial API endpoints as served in December~2026 under provider-returned model aliases without disclosed weight hashes, evaluated under 16- and 24-action caps across Windows AppContainer (Stage~1B) and Linux CPU (Stage~2B) harnesses. Generalization to open-ended multi-hour agent loops, larger polyglot monorepos, or revised post-write verification gates remains open for independent confirmatory testing.
+
+\section{Related Work and Conclusion}
+\label{sec:related_conclusion}
+
+\subsection{Related Work}
+\label{subsec:related}
+
+\paragraph{Coding-agent benchmarks and test strengthening.}
+SWE-bench and SWE-bench Verified established executable issue resolution on real GitHub repositories~\cite{jimenez2024swebench,sweVerifiedSnapshot}. Subsequent audits demonstrated that original maintainer test patches frequently under-specify correctness: UTBoost~\cite{yu2025utboost} and SWE-ABS~\cite{yu2026sweabs,sweABSsnapshot} construct stronger or adversarial test suites that expose substantial pass-rate drops among submitted patches, while R2E-Gym~\cite{jain2025r2egym,r2eVerifiedSnapshot} and public trajectory collections~\cite{kthDeepSWEStageOneRuns,luo2025deepswe,sweSubmissionsArchive} enable reproducible inspection of intermediate agent states. Our work complements test-strengthening benchmarks by starting from an applied draft $D_0$, anchoring obligations strictly to issue-time public evidence, and separating repair gain from protected-behavior regressions and out-of-scope interface changes.
+
+\paragraph{Equal-budget comparisons, rollout allocation, and rubric calibration.}
+Methodological analyses of agent and search evaluations increasingly emphasize matched compute and action budgets: TRACE compares agentic rollouts from shared states~\cite{zou2026trace}, Asilis et al.\ demonstrate the necessity of equal-budget baselines when evaluating task-expert discovery~\cite{asilis2026revisit}, and GPS uses predictive prompt selection to allocate reinforcement-learning post-training compute~\cite{qu2026gps}. For outcome grading, DynamicRubric~\cite{wang2026dynamicrubric} and QED-Nano~\cite{lmprovers2026qednano} highlight how contrasting candidate solutions sharpens discriminative evaluation criteria and verifier reliability. We integrate shared-draft pairing, equal-cap and factorial quota controls, with prespecified executable checks and blinded-diff review to measure trade-offs between review conditions.
+
+\subsection{Conclusion}
+\label{subsec:conclusion}
+
+Evaluating coding-agent patch review across 760 formal sessions (808 including initial calibration) with a same-draft, three-ledger protocol shows that plausible review heuristics incur sharp, measurable trade-offs. First-pass runnable drafts miss issue-time obligations in 8/23 cases (34.78\%; 2/10 natural drafts), and measuring review quality requires separating true gain, protected-behavior harm, and blinded scope expansion because scalar test suites miss interface drift while raw diff indicators misclassify legitimate boundary completions. On real multi-language tasks under a 16-action cap, default cross-entry review had $-4.69$~pp lower task-weighted repair gain, with scope expansion in $4/36$ already-satisfying drafts versus $1/36$ under standard review. With the 24-action cap, both prompts recovered 47/48 gain items across the four stage-disjoint hosts. The gain interaction was $+6.25$~pp, and $0.00$~pp when omitting SQLGlot. The scope expansion interaction on $S_0$ was $+8.33$~pp. Standard review at 24 actions ($A_{24}$) had the highest observed clean delivery at 95/96 (98.96\%). The pre-write evidence condition ($G_{16}$) had $-16.67$~pp lower $S_1$ gain than cross-entry review at the same cap. An admitted edit caused a protected-behavior regression. A comparison with post-write diff review and regression replay remains an open experiment.
+
+\appendix
+\section{Artifact Availability, Public Release Boundary, and Verification Anchors}
+\label{app:artifacts}
+
+\newcommand{\zenododoi}{10.5281/zenodo.25003384}
+
+\paragraph{Public artifacts.}
+The paper and original figures are licensed under CC BY~4.0. The existing evaluation code is available under Apache-2.0 at \url{https://github.com/rrrrrredy/fault-injector}.
+\ifdefempty{\zenododoi}{The production DOI is pending.}{The paper DOI is \href{https://doi.org/\zenododoi}{\zenododoi}.}
+The public dataset is available on \href{https://huggingface.co/datasets/RedinGhost/fi-review-evidence}{Hugging Face}. The release includes three structured tables (\texttt{sessions\_summary}, \texttt{anonymous\_scope\_rulings}, and \texttt{stage1a\_prevalence}), with public source links and recorded outcomes. The dataset card gives the observed and suppressed row counts. A study number in the paper may therefore have a different denominator from the public tables. Unreleased workspaces, raw trajectories, and upstream source and patch text stay outside this release. Third-party sources, including Pylint and RandOpt, retain their own copyright and licensing terms.
+
+\paragraph{Figure and table reproduction.}
+The full-study figures and tables were generated offline by \texttt{generate\_paper\_artifacts.py} after verifying ten SHA-256 anchors. These cover the Stage~0 calibration summaries, the Stage~1A baseline and frozen sampling roster, the Stage~1B item grades and scope seal, and the Stage~2A catalog and Stage~2B grades, scope seal, and unblinded summary. The public package includes the frozen visual exports, typesetting inputs, aggregate numbers, and the separate public data tables. The full-archive recomputation requires the private inputs maintained with the study records.
+
+\bibliographystyle{plain}
+\bibliography{../references}
+
+\end{document}

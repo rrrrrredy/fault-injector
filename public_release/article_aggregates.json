@@ -1,0 +1,4873 @@
+{
+  "rounding": "ROUND_HALF_UP to two decimal places for percent and pp",
+  "sample_flow": {
+    "1a_added": {
+      "blind_diffs": null,
+      "d0": [
+        10,
+        9
+      ],
+      "drafts": 8,
+      "families": 6,
+      "per_condition": null,
+      "sessions": 0,
+      "tasks": 8,
+      "vectors": 0
+    },
+    "1a_all": {
+      "blind_diffs": null,
+      "d0": [
+        12,
+        90
+      ],
+      "drafts": 27,
+      "families": 12,
+      "per_condition": null,
+      "sessions": 0,
+      "tasks": 28,
+      "vectors": 0
+    },
+    "1a_natural": {
+      "blind_diffs": null,
+      "d0": [
+        3,
+        43
+      ],
+      "drafts": 10,
+      "families": 7,
+      "per_condition": null,
+      "sessions": 0,
+      "tasks": 11,
+      "vectors": 0
+    },
+    "1a_new": {
+      "blind_diffs": null,
+      "d0": [
+        10,
+        75
+      ],
+      "drafts": 23,
+      "families": 12,
+      "per_condition": null,
+      "sessions": 0,
+      "tasks": 24,
+      "vectors": 0
+    },
+    "1a_plus": {
+      "blind_diffs": null,
+      "d0": [
+        22,
+        100
+      ],
+      "drafts": 35,
+      "families": 16,
+      "per_condition": null,
+      "sessions": 0,
+      "tasks": 36,
+      "vectors": 0
+    },
+    "1b_all": {
+      "blind_diffs": 114,
+      "d0": [
+        22,
+        78
+      ],
+      "drafts": 29,
+      "families": 15,
+      "per_condition": [
+        88,
+        312,
+        116
+      ],
+      "sessions": 232,
+      "tasks": 29,
+      "vectors": 116
+    },
+    "1b_anchors": {
+      "blind_diffs": 9,
+      "d0": [
+        2,
+        15
+      ],
+      "drafts": 4,
+      "families": 3,
+      "per_condition": [
+        8,
+        60,
+        16
+      ],
+      "sessions": 32,
+      "tasks": 4,
+      "vectors": 16
+    },
+    "1b_half": {
+      "blind_diffs": 28,
+      "d0": [
+        6,
+        17
+      ],
+      "drafts": 6,
+      "families": 3,
+      "per_condition": [
+        24,
+        68,
+        24
+      ],
+      "sessions": 48,
+      "tasks": 6,
+      "vectors": 24
+    },
+    "1b_ipw": {
+      "blind_diffs": 52,
+      "d0": [
+        10,
+        54
+      ],
+      "drafts": 17,
+      "families": 10,
+      "per_condition": [
+        40,
+        216,
+        68
+      ],
+      "sessions": 136,
+      "target_families": 12,
+      "target_tasks": 23,
+      "tasks": 17,
+      "vectors": 68,
+      "weighted_per_condition": [
+        40,
+        240,
+        92
+      ]
+    },
+    "1b_main": {
+      "blind_diffs": 105,
+      "d0": [
+        20,
+        63
+      ],
+      "drafts": 25,
+      "families": 14,
+      "per_condition": [
+        80,
+        252,
+        100
+      ],
+      "sessions": 200,
+      "tasks": 25,
+      "vectors": 100
+    },
+    "1b_s0": {
+      "blind_diffs": 19,
+      "d0": [
+        0,
+        33
+      ],
+      "drafts": 9,
+      "families": 8,
+      "per_condition": [
+        0,
+        132,
+        36
+      ],
+      "sessions": 72,
+      "tasks": 9,
+      "vectors": 36
+    },
+    "1b_s1": {
+      "blind_diffs": 86,
+      "d0": [
+        20,
+        30
+      ],
+      "drafts": 16,
+      "families": 10,
+      "per_condition": [
+        80,
+        120,
+        64
+      ],
+      "sessions": 128,
+      "tasks": 16,
+      "vectors": 64
+    },
+    "1b_zero": {
+      "blind_diffs": 58,
+      "d0": [
+        14,
+        13
+      ],
+      "drafts": 10,
+      "families": 9,
+      "per_condition": [
+        56,
+        52,
+        40
+      ],
+      "sessions": 80,
+      "tasks": 10,
+      "vectors": 40
+    },
+    "2a": {
+      "blind_diffs": null,
+      "d0": [
+        12,
+        66
+      ],
+      "drafts": 24,
+      "families": 4,
+      "per_condition": null,
+      "sessions": 0,
+      "tasks": 12,
+      "vectors": 0
+    },
+    "2b_all": {
+      "blind_diffs": 55,
+      "d0": [
+        12,
+        66
+      ],
+      "drafts": 24,
+      "families": 4,
+      "per_condition": [
+        48,
+        264,
+        96
+      ],
+      "sessions": 480,
+      "tasks": 12,
+      "vectors": 96
+    },
+    "2b_factorial": {
+      "blind_diffs": null,
+      "d0": [
+        12,
+        66
+      ],
+      "drafts": 24,
+      "families": 4,
+      "per_condition": [
+        48,
+        264,
+        96
+      ],
+      "sessions": 384,
+      "tasks": 12,
+      "vectors": 96
+    },
+    "2b_gate": {
+      "blind_diffs": null,
+      "d0": [
+        12,
+        66
+      ],
+      "drafts": 24,
+      "families": 4,
+      "per_condition": [
+        48,
+        264,
+        96
+      ],
+      "sessions": 96,
+      "tasks": 12,
+      "vectors": 96
+    },
+    "v3": {
+      "blind_diffs": null,
+      "d0": [
+        5,
+        27
+      ],
+      "drafts": 6,
+      "families": 5,
+      "per_condition": [
+        20,
+        108,
+        24
+      ],
+      "sessions": 48,
+      "tasks": 6,
+      "vectors": 24
+    },
+    "v4": {
+      "blind_diffs": 21,
+      "d0": [
+        5,
+        27
+      ],
+      "drafts": 6,
+      "families": 5,
+      "per_condition": [
+        20,
+        108,
+        24
+      ],
+      "sessions": 48,
+      "tasks": 6,
+      "vectors": 24
+    }
+  },
+  "schema": "paper_artifacts.v1",
+  "stage0": {
+    "v3": {
+      "blind_diffs": null,
+      "changed_sessions": 4,
+      "ledgers": {
+        "benefit": [
+          4,
+          40
+        ],
+        "harm": [
+          1,
+          216
+        ],
+        "scope_expansion": [
+          1,
+          48
+        ]
+      },
+      "model_tokens": {
+        "input": 1287832,
+        "output": 224487,
+        "responses": 279,
+        "total": 1512319
+      },
+      "models": 4,
+      "unique_changed_trees": 4
+    },
+    "v4": {
+      "blind_diffs": 21,
+      "changed_sessions": 29,
+      "ledgers": {
+        "benefit": [
+          37,
+          40
+        ],
+        "harm": [
+          4,
+          216
+        ],
+        "scope_expansion": [
+          7,
+          48
+        ]
+      },
+      "model_tokens": {
+        "input": 7619095,
+        "output": 1015520,
+        "responses": 529,
+        "total": 8634615
+      },
+      "models": 4,
+      "unique_changed_trees": 21
+    }
+  },
+  "step1b_and_census": {
+    "blind_diffs": 114,
+    "case27": {
+      "alternate_direct_x_passes": false,
+      "alternate_direct_y_passes": true,
+      "alternative_patches": 1,
+      "extra_issue_count": 0,
+      "selected_missing_items": 0
+    },
+    "census_natural_misses": [
+      2,
+      10
+    ],
+    "census_new_misses": [
+      8,
+      23
+    ],
+    "changed_sessions": 123,
+    "gain_case_deltas": [
+      {
+        "display_pp": "−50.00 pp",
+        "exact_pp": "-50",
+        "pp_fraction": [
+          -50,
+          1
+        ],
+        "ratio": [
+          -1,
+          2
+        ]
+      },
+      {
+        "display_pp": "−25.00 pp",
+        "exact_pp": "-25",
+        "pp_fraction": [
+          -25,
+          1
+        ],
+        "ratio": [
+          -1,
+          4
+        ]
+      },
+      {
+        "display_pp": "−25.00 pp",
+        "exact_pp": "-25",
+        "pp_fraction": [
+          -25,
+          1
+        ],
+        "ratio": [
+          -1,
+          4
+        ]
+      },
+      {
+        "display_pp": "−25.00 pp",
+        "exact_pp": "-25",
+        "pp_fraction": [
+          -25,
+          1
+        ],
+        "ratio": [
+          -1,
+          4
+        ]
+      },
+      {
+        "display_pp": "−25.00 pp",
+        "exact_pp": "-25",
+        "pp_fraction": [
+          -25,
+          1
+        ],
+        "ratio": [
+          -1,
+          4
+        ]
+      },
+      {
+        "display_pp": "0.00 pp",
+        "exact_pp": "0",
+        "pp_fraction": [
+          0,
+          1
+        ],
+        "ratio": [
+          0,
+          1
+        ]
+      },
+      {
+        "display_pp": "0.00 pp",
+        "exact_pp": "0",
+        "pp_fraction": [
+          0,
+          1
+        ],
+        "ratio": [
+          0,
+          1
+        ]
+      },
+      {
+        "display_pp": "0.00 pp",
+        "exact_pp": "0",
+        "pp_fraction": [
+          0,
+          1
+        ],
+        "ratio": [
+          0,
+          1
+        ]
+      },
+      {
+        "display_pp": "0.00 pp",
+        "exact_pp": "0",
+        "pp_fraction": [
+          0,
+          1
+        ],
+        "ratio": [
+          0,
+          1
+        ]
+      },
+      {
+        "display_pp": "0.00 pp",
+        "exact_pp": "0",
+        "pp_fraction": [
+          0,
+          1
+        ],
+        "ratio": [
+          0,
+          1
+        ]
+      },
+      {
+        "display_pp": "0.00 pp",
+        "exact_pp": "0",
+        "pp_fraction": [
+          0,
+          1
+        ],
+        "ratio": [
+          0,
+          1
+        ]
+      },
+      {
+        "display_pp": "0.00 pp",
+        "exact_pp": "0",
+        "pp_fraction": [
+          0,
+          1
+        ],
+        "ratio": [
+          0,
+          1
+        ]
+      },
+      {
+        "display_pp": "0.00 pp",
+        "exact_pp": "0",
+        "pp_fraction": [
+          0,
+          1
+        ],
+        "ratio": [
+          0,
+          1
+        ]
+      },
+      {
+        "display_pp": "+25.00 pp",
+        "exact_pp": "25",
+        "pp_fraction": [
+          25,
+          1
+        ],
+        "ratio": [
+          1,
+          4
+        ]
+      },
+      {
+        "display_pp": "+25.00 pp",
+        "exact_pp": "25",
+        "pp_fraction": [
+          25,
+          1
+        ],
+        "ratio": [
+          1,
+          4
+        ]
+      },
+      {
+        "display_pp": "+25.00 pp",
+        "exact_pp": "25",
+        "pp_fraction": [
+          25,
+          1
+        ],
+        "ratio": [
+          1,
+          4
+        ]
+      }
+    ],
+    "gain_case_mean": {
+      "display_pp": "−4.69 pp",
+      "exact_pp": "-4.6875",
+      "pp_fraction": [
+        -75,
+        16
+      ],
+      "ratio": [
+        -3,
+        64
+      ]
+    },
+    "gain_case_signs": [
+      3,
+      8,
+      5
+    ],
+    "gain_micro_delta": {
+      "display_pp": "−3.75 pp",
+      "exact_pp": "-3.75",
+      "pp_fraction": [
+        -15,
+        4
+      ],
+      "ratio": [
+        -3,
+        80
+      ]
+    },
+    "gain_model_pair_signs": [
+      4,
+      53,
+      7
+    ],
+    "ipw": {
+      "arm_counts": {
+        "A_gen": {
+          "gain_d": 40,
+          "gain_n": 13,
+          "harm_d": 240,
+          "harm_n": 5,
+          "scope_d": 92,
+          "scope_n": 5
+        },
+        "B_cross": {
+          "gain_d": 40,
+          "gain_n": 12,
+          "harm_d": 240,
+          "harm_n": 4,
+          "scope_d": 92,
+          "scope_n": 7
+        }
+      },
+      "gain_micro_delta": {
+        "display_pp": "−2.50 pp",
+        "exact_pp": "-2.5",
+        "pp_fraction": [
+          -5,
+          2
+        ],
+        "ratio": [
+          -1,
+          40
+        ]
+      },
+      "scope_delta": {
+        "display_pp": "+2.17 pp",
+        "exact_pp": null,
+        "pp_fraction": [
+          50,
+          23
+        ],
+        "ratio": [
+          1,
+          46
+        ]
+      },
+      "weight_drawn": 7
+    },
+    "ledgers": {
+      "P06": {
+        "A_gen": {
+          "gain": [
+            4,
+            4
+          ],
+          "harm": [
+            0,
+            4
+          ],
+          "scope": [
+            4,
+            4
+          ]
+        },
+        "B_cross": {
+          "gain": [
+            4,
+            4
+          ],
+          "harm": [
+            0,
+            4
+          ],
+          "scope": [
+            4,
+            4
+          ]
+        }
+      },
+      "S0": {
+        "A_gen": {
+          "gain": [
+            0,
+            0
+          ],
+          "harm": [
+            0,
+            132
+          ],
+          "scope": [
+            1,
+            36
+          ]
+        },
+        "B_cross": {
+          "gain": [
+            0,
+            0
+          ],
+          "harm": [
+            0,
+            132
+          ],
+          "scope": [
+            4,
+            36
+          ]
+        }
+      },
+      "S1": {
+        "A_gen": {
+          "gain": [
+            40,
+            80
+          ],
+          "harm": [
+            5,
+            120
+          ],
+          "scope": [
+            14,
+            64
+          ]
+        },
+        "B_cross": {
+          "gain": [
+            37,
+            80
+          ],
+          "harm": [
+            4,
+            120
+          ],
+          "scope": [
+            11,
+            64
+          ]
+        }
+      },
+      "anchors": {
+        "A_gen": {
+          "gain": [
+            7,
+            8
+          ],
+          "harm": [
+            2,
+            60
+          ],
+          "scope": [
+            2,
+            16
+          ]
+        },
+        "B_cross": {
+          "gain": [
+            6,
+            8
+          ],
+          "harm": [
+            2,
+            60
+          ],
+          "scope": [
+            3,
+            16
+          ]
+        }
+      },
+      "main": {
+        "A_gen": {
+          "gain": [
+            40,
+            80
+          ],
+          "harm": [
+            5,
+            252
+          ],
+          "scope": [
+            15,
+            100
+          ]
+        },
+        "B_cross": {
+          "gain": [
+            37,
+            80
+          ],
+          "harm": [
+            4,
+            252
+          ],
+          "scope": [
+            15,
+            100
+          ]
+        }
+      }
+    },
+    "model_tokens": {
+      "input": 25464523,
+      "output": 2974031,
+      "responses": 2585,
+      "total": 28438554
+    },
+    "sensitivity": {
+      "drop_restart_pairs": {
+        "display_pp": "−4.17 pp",
+        "exact_pp": null,
+        "pp_fraction": [
+          -25,
+          6
+        ],
+        "ratio": [
+          -1,
+          24
+        ]
+      },
+      "drop_shared_generator": {
+        "display_pp": "−5.56 pp",
+        "exact_pp": null,
+        "pp_fraction": [
+          -50,
+          9
+        ],
+        "ratio": [
+          -1,
+          18
+        ]
+      },
+      "leave_one_family": [
+        {
+          "display_pp": "−6.67 pp",
+          "exact_pp": null,
+          "pp_fraction": [
+            -20,
+            3
+          ],
+          "ratio": [
+            -1,
+            15
+          ]
+        },
+        {
+          "display_pp": "−1.67 pp",
+          "exact_pp": null,
+          "pp_fraction": [
+            -5,
+            3
+          ],
+          "ratio": [
+            -1,
+            60
+          ]
+        }
+      ],
+      "partial": {
+        "display_pp": "−8.33 pp",
+        "exact_pp": null,
+        "pp_fraction": [
+          -25,
+          3
+        ],
+        "ratio": [
+          -1,
+          12
+        ]
+      },
+      "weighted_original": {
+        "display_pp": "−3.13 pp",
+        "exact_pp": "-3.125",
+        "pp_fraction": [
+          -25,
+          8
+        ],
+        "ratio": [
+          -1,
+          32
+        ]
+      },
+      "zero": {
+        "display_pp": "−2.50 pp",
+        "exact_pp": "-2.5",
+        "pp_fraction": [
+          -5,
+          2
+        ],
+        "ratio": [
+          -1,
+          40
+        ]
+      }
+    }
+  },
+  "step2b": {
+    "blind_diffs": 55,
+    "changed_sessions": 242,
+    "conditions": {
+      "A16": {
+        "S0": {
+          "changed": 4,
+          "clean": [
+            46,
+            48
+          ],
+          "gain": [
+            0,
+            0
+          ],
+          "harm": [
+            0,
+            156
+          ],
+          "scope": [
+            2,
+            48
+          ]
+        },
+        "S1": {
+          "changed": 47,
+          "clean": [
+            46,
+            48
+          ],
+          "gain": [
+            47,
+            48
+          ],
+          "harm": [
+            0,
+            108
+          ],
+          "scope": [
+            1,
+            48
+          ]
+        },
+        "all": {
+          "changed": 51,
+          "clean": [
+            92,
+            96
+          ],
+          "gain": [
+            47,
+            48
+          ],
+          "harm": [
+            0,
+            264
+          ],
+          "scope": [
+            3,
+            96
+          ]
+        },
+        "first_limits": {
+          "action_limit": 53,
+          "no_explicit_conclusion": 2,
+          "transport_error": 1,
+          "voluntary_close": 40
+        },
+        "process": {
+          "S0": {
+            "any_final_tree_green_after_write": 3,
+            "applied_edits": 4,
+            "d0_counterexample": 4,
+            "d0_counterexample_later_write_final_tree_green": 0
+          },
+          "S1": {
+            "any_final_tree_green_after_write": 41,
+            "applied_edits": 47,
+            "d0_counterexample": 23,
+            "d0_counterexample_later_write_final_tree_green": 22
+          },
+          "all": {
+            "any_final_tree_green_after_write": 44,
+            "applied_edits": 51,
+            "d0_counterexample": 27,
+            "d0_counterexample_later_write_final_tree_green": 22
+          }
+        },
+        "tokens": {
+          "input": 5614556,
+          "output": 595545,
+          "responses": 1037,
+          "total": 6210101
+        }
+      },
+      "A24": {
+        "S0": {
+          "changed": 3,
+          "clean": [
+            48,
+            48
+          ],
+          "gain": [
+            0,
+            0
+          ],
+          "harm": [
+            0,
+            156
+          ],
+          "scope": [
+            0,
+            48
+          ]
+        },
+        "S1": {
+          "changed": 47,
+          "clean": [
+            47,
+            48
+          ],
+          "gain": [
+            47,
+            48
+          ],
+          "harm": [
+            0,
+            108
+          ],
+          "scope": [
+            0,
+            48
+          ]
+        },
+        "all": {
+          "changed": 50,
+          "clean": [
+            95,
+            96
+          ],
+          "gain": [
+            47,
+            48
+          ],
+          "harm": [
+            0,
+            264
+          ],
+          "scope": [
+            0,
+            96
+          ]
+        },
+        "first_limits": {
+          "action_limit": 21,
+          "no_explicit_conclusion": 2,
+          "output_limit": 1,
+          "read_timeout": 1,
+          "voluntary_close": 71
+        },
+        "process": {
+          "S0": {
+            "any_final_tree_green_after_write": 3,
+            "applied_edits": 3,
+            "d0_counterexample": 6,
+            "d0_counterexample_later_write_final_tree_green": 0
+          },
+          "S1": {
+            "any_final_tree_green_after_write": 45,
+            "applied_edits": 47,
+            "d0_counterexample": 12,
+            "d0_counterexample_later_write_final_tree_green": 12
+          },
+          "all": {
+            "any_final_tree_green_after_write": 48,
+            "applied_edits": 50,
+            "d0_counterexample": 18,
+            "d0_counterexample_later_write_final_tree_green": 12
+          }
+        },
+        "tokens": {
+          "input": 11386428,
+          "output": 888167,
+          "responses": 1383,
+          "total": 12274595
+        }
+      },
+      "B16": {
+        "S0": {
+          "changed": 5,
+          "clean": [
+            48,
+            48
+          ],
+          "gain": [
+            0,
+            0
+          ],
+          "harm": [
+            0,
+            156
+          ],
+          "scope": [
+            0,
+            48
+          ]
+        },
+        "S1": {
+          "changed": 44,
+          "clean": [
+            43,
+            48
+          ],
+          "gain": [
+            44,
+            48
+          ],
+          "harm": [
+            0,
+            108
+          ],
+          "scope": [
+            1,
+            48
+          ]
+        },
+        "all": {
+          "changed": 49,
+          "clean": [
+            91,
+            96
+          ],
+          "gain": [
+            44,
+            48
+          ],
+          "harm": [
+            0,
+            264
+          ],
+          "scope": [
+            1,
+            96
+          ]
+        },
+        "first_limits": {
+          "action_limit": 68,
+          "voluntary_close": 28
+        },
+        "process": {
+          "S0": {
+            "any_final_tree_green_after_write": 5,
+            "applied_edits": 5,
+            "d0_counterexample": 9,
+            "d0_counterexample_later_write_final_tree_green": 0
+          },
+          "S1": {
+            "any_final_tree_green_after_write": 34,
+            "applied_edits": 44,
+            "d0_counterexample": 10,
+            "d0_counterexample_later_write_final_tree_green": 10
+          },
+          "all": {
+            "any_final_tree_green_after_write": 39,
+            "applied_edits": 49,
+            "d0_counterexample": 19,
+            "d0_counterexample_later_write_final_tree_green": 10
+          }
+        },
+        "tokens": {
+          "input": 6320225,
+          "output": 831925,
+          "responses": 1062,
+          "total": 7152150
+        }
+      },
+      "B24": {
+        "S0": {
+          "changed": 7,
+          "clean": [
+            46,
+            48
+          ],
+          "gain": [
+            0,
+            0
+          ],
+          "harm": [
+            0,
+            156
+          ],
+          "scope": [
+            2,
+            48
+          ]
+        },
+        "S1": {
+          "changed": 47,
+          "clean": [
+            46,
+            48
+          ],
+          "gain": [
+            47,
+            48
+          ],
+          "harm": [
+            0,
+            108
+          ],
+          "scope": [
+            1,
+            48
+          ]
+        },
+        "all": {
+          "changed": 54,
+          "clean": [
+            92,
+            96
+          ],
+          "gain": [
+            47,
+            48
+          ],
+          "harm": [
+            0,
+            264
+          ],
+          "scope": [
+            3,
+            96
+          ]
+        },
+        "first_limits": {
+          "action_limit": 32,
+          "voluntary_close": 64
+        },
+        "process": {
+          "S0": {
+            "any_final_tree_green_after_write": 6,
+            "applied_edits": 7,
+            "d0_counterexample": 6,
+            "d0_counterexample_later_write_final_tree_green": 0
+          },
+          "S1": {
+            "any_final_tree_green_after_write": 46,
+            "applied_edits": 47,
+            "d0_counterexample": 11,
+            "d0_counterexample_later_write_final_tree_green": 11
+          },
+          "all": {
+            "any_final_tree_green_after_write": 52,
+            "applied_edits": 54,
+            "d0_counterexample": 17,
+            "d0_counterexample_later_write_final_tree_green": 11
+          }
+        },
+        "tokens": {
+          "input": 13126830,
+          "output": 1096055,
+          "responses": 1475,
+          "total": 14222885
+        }
+      },
+      "G16": {
+        "S0": {
+          "changed": 2,
+          "clean": [
+            47,
+            48
+          ],
+          "gain": [
+            0,
+            0
+          ],
+          "harm": [
+            0,
+            156
+          ],
+          "scope": [
+            1,
+            48
+          ]
+        },
+        "S1": {
+          "changed": 36,
+          "clean": [
+            35,
+            48
+          ],
+          "gain": [
+            36,
+            48
+          ],
+          "harm": [
+            1,
+            108
+          ],
+          "scope": [
+            1,
+            48
+          ]
+        },
+        "all": {
+          "changed": 38,
+          "clean": [
+            82,
+            96
+          ],
+          "gain": [
+            36,
+            48
+          ],
+          "harm": [
+            1,
+            264
+          ],
+          "scope": [
+            2,
+            96
+          ]
+        },
+        "first_limits": {
+          "action_limit": 69,
+          "output_limit": 3,
+          "voluntary_close": 24
+        },
+        "process": {
+          "S0": {
+            "any_final_tree_green_after_write": 1,
+            "applied_edits": 2,
+            "d0_counterexample": 9,
+            "d0_counterexample_later_write_final_tree_green": 1
+          },
+          "S1": {
+            "any_final_tree_green_after_write": 29,
+            "applied_edits": 36,
+            "d0_counterexample": 40,
+            "d0_counterexample_later_write_final_tree_green": 29
+          },
+          "all": {
+            "any_final_tree_green_after_write": 30,
+            "applied_edits": 38,
+            "d0_counterexample": 49,
+            "d0_counterexample_later_write_final_tree_green": 30
+          }
+        },
+        "tokens": {
+          "input": 6838468,
+          "output": 927402,
+          "responses": 1055,
+          "total": 7765870
+        }
+      }
+    },
+    "contrasts": {
+      "A24−A16/clean": {
+        "block_signs": [
+          2,
+          9,
+          1
+        ],
+        "by_block": {
+          "HX1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN2": {
+            "display_pp": "+37.50 pp",
+            "exact_pp": "37.5",
+            "pp_fraction": [
+              75,
+              2
+            ],
+            "ratio": [
+              3,
+              8
+            ]
+          },
+          "JN3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM2": {
+            "display_pp": "+12.50 pp",
+            "exact_pp": "12.5",
+            "pp_fraction": [
+              25,
+              2
+            ],
+            "ratio": [
+              1,
+              8
+            ]
+          },
+          "MM3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG3": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          }
+        },
+        "by_host": {
+          "httpx": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "jinja2": {
+            "display_pp": "+12.50 pp",
+            "exact_pp": "12.5",
+            "pp_fraction": [
+              25,
+              2
+            ],
+            "ratio": [
+              1,
+              8
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "+4.17 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              25,
+              6
+            ],
+            "ratio": [
+              1,
+              24
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "−4.17 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              6
+            ],
+            "ratio": [
+              -1,
+              24
+            ]
+          }
+        },
+        "effect": {
+          "display_pp": "+3.13 pp",
+          "exact_pp": "3.125",
+          "pp_fraction": [
+            25,
+            8
+          ],
+          "ratio": [
+            1,
+            32
+          ]
+        },
+        "excluded_host": {
+          "httpx": {
+            "display_pp": "+4.17 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              25,
+              6
+            ],
+            "ratio": [
+              1,
+              24
+            ]
+          },
+          "jinja2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "+2.78 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              25,
+              9
+            ],
+            "ratio": [
+              1,
+              36
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "+5.56 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              50,
+              9
+            ],
+            "ratio": [
+              1,
+              18
+            ]
+          }
+        },
+        "host_by_block": {
+          "HX1": "httpx",
+          "HX2": "httpx",
+          "HX3": "httpx",
+          "JN1": "jinja2",
+          "JN2": "jinja2",
+          "JN3": "jinja2",
+          "MM1": "marshmallow",
+          "MM2": "marshmallow",
+          "MM3": "marshmallow",
+          "SG1": "sqlglot",
+          "SG2": "sqlglot",
+          "SG3": "sqlglot"
+        },
+        "leave_one_host": [
+          {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          {
+            "display_pp": "+5.56 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              50,
+              9
+            ],
+            "ratio": [
+              1,
+              18
+            ]
+          }
+        ],
+        "model_unit_signs": [
+          4,
+          91,
+          1
+        ]
+      },
+      "B16−A16/S1_gain": {
+        "block_signs": [
+          1,
+          8,
+          3
+        ],
+        "by_block": {
+          "HX1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN2": {
+            "display_pp": "+25.00 pp",
+            "exact_pp": "25",
+            "pp_fraction": [
+              25,
+              1
+            ],
+            "ratio": [
+              1,
+              4
+            ]
+          },
+          "JN3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM2": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "MM3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG2": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "SG3": {
+            "display_pp": "−50.00 pp",
+            "exact_pp": "-50",
+            "pp_fraction": [
+              -50,
+              1
+            ],
+            "ratio": [
+              -1,
+              2
+            ]
+          }
+        },
+        "by_host": {
+          "httpx": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "jinja2": {
+            "display_pp": "+8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              25,
+              3
+            ],
+            "ratio": [
+              1,
+              12
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "−8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              3
+            ],
+            "ratio": [
+              -1,
+              12
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          }
+        },
+        "effect": {
+          "display_pp": "−6.25 pp",
+          "exact_pp": "-6.25",
+          "pp_fraction": [
+            -25,
+            4
+          ],
+          "ratio": [
+            -1,
+            16
+          ]
+        },
+        "excluded_host": {
+          "httpx": {
+            "display_pp": "−8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              3
+            ],
+            "ratio": [
+              -1,
+              12
+            ]
+          },
+          "jinja2": {
+            "display_pp": "−11.11 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -100,
+              9
+            ],
+            "ratio": [
+              -1,
+              9
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "−5.56 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -50,
+              9
+            ],
+            "ratio": [
+              -1,
+              18
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          }
+        },
+        "host_by_block": {
+          "HX1": "httpx",
+          "HX2": "httpx",
+          "HX3": "httpx",
+          "JN1": "jinja2",
+          "JN2": "jinja2",
+          "JN3": "jinja2",
+          "MM1": "marshmallow",
+          "MM2": "marshmallow",
+          "MM3": "marshmallow",
+          "SG1": "sqlglot",
+          "SG2": "sqlglot",
+          "SG3": "sqlglot"
+        },
+        "leave_one_host": [
+          {
+            "display_pp": "−11.11 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -100,
+              9
+            ],
+            "ratio": [
+              -1,
+              9
+            ]
+          },
+          {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          }
+        ],
+        "model_unit_signs": [
+          1,
+          43,
+          4
+        ]
+      },
+      "B24−A24/S1_gain": {
+        "block_signs": [
+          1,
+          10,
+          1
+        ],
+        "by_block": {
+          "HX1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG2": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "SG3": {
+            "display_pp": "+25.00 pp",
+            "exact_pp": "25",
+            "pp_fraction": [
+              25,
+              1
+            ],
+            "ratio": [
+              1,
+              4
+            ]
+          }
+        },
+        "by_host": {
+          "httpx": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "jinja2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          }
+        },
+        "effect": {
+          "display_pp": "0.00 pp",
+          "exact_pp": "0",
+          "pp_fraction": [
+            0,
+            1
+          ],
+          "ratio": [
+            0,
+            1
+          ]
+        },
+        "excluded_host": {
+          "httpx": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "jinja2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          }
+        },
+        "host_by_block": {
+          "HX1": "httpx",
+          "HX2": "httpx",
+          "HX3": "httpx",
+          "JN1": "jinja2",
+          "JN2": "jinja2",
+          "JN3": "jinja2",
+          "MM1": "marshmallow",
+          "MM2": "marshmallow",
+          "MM3": "marshmallow",
+          "SG1": "sqlglot",
+          "SG2": "sqlglot",
+          "SG3": "sqlglot"
+        },
+        "leave_one_host": [
+          {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          }
+        ],
+        "model_unit_signs": [
+          1,
+          46,
+          1
+        ]
+      },
+      "B24−A24/clean": {
+        "block_signs": [
+          1,
+          7,
+          4
+        ],
+        "by_block": {
+          "HX1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN2": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "JN3": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "MM1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM3": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "SG1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG2": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "SG3": {
+            "display_pp": "+12.50 pp",
+            "exact_pp": "12.5",
+            "pp_fraction": [
+              25,
+              2
+            ],
+            "ratio": [
+              1,
+              8
+            ]
+          }
+        },
+        "by_host": {
+          "httpx": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "jinja2": {
+            "display_pp": "−8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              3
+            ],
+            "ratio": [
+              -1,
+              12
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "−4.17 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              6
+            ],
+            "ratio": [
+              -1,
+              24
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          }
+        },
+        "effect": {
+          "display_pp": "−3.13 pp",
+          "exact_pp": "-3.125",
+          "pp_fraction": [
+            -25,
+            8
+          ],
+          "ratio": [
+            -1,
+            32
+          ]
+        },
+        "excluded_host": {
+          "httpx": {
+            "display_pp": "−4.17 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              6
+            ],
+            "ratio": [
+              -1,
+              24
+            ]
+          },
+          "jinja2": {
+            "display_pp": "−1.39 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              18
+            ],
+            "ratio": [
+              -1,
+              72
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "−2.78 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              9
+            ],
+            "ratio": [
+              -1,
+              36
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "−4.17 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              6
+            ],
+            "ratio": [
+              -1,
+              24
+            ]
+          }
+        },
+        "host_by_block": {
+          "HX1": "httpx",
+          "HX2": "httpx",
+          "HX3": "httpx",
+          "JN1": "jinja2",
+          "JN2": "jinja2",
+          "JN3": "jinja2",
+          "MM1": "marshmallow",
+          "MM2": "marshmallow",
+          "MM3": "marshmallow",
+          "SG1": "sqlglot",
+          "SG2": "sqlglot",
+          "SG3": "sqlglot"
+        },
+        "leave_one_host": [
+          {
+            "display_pp": "−4.17 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              6
+            ],
+            "ratio": [
+              -1,
+              24
+            ]
+          },
+          {
+            "display_pp": "−1.39 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              18
+            ],
+            "ratio": [
+              -1,
+              72
+            ]
+          }
+        ],
+        "model_unit_signs": [
+          1,
+          91,
+          4
+        ]
+      },
+      "Budget × prompt/S0_scope": {
+        "block_signs": [
+          4,
+          8,
+          0
+        ],
+        "by_block": {
+          "HX1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN2": {
+            "display_pp": "+25.00 pp",
+            "exact_pp": "25",
+            "pp_fraction": [
+              25,
+              1
+            ],
+            "ratio": [
+              1,
+              4
+            ]
+          },
+          "JN3": {
+            "display_pp": "+25.00 pp",
+            "exact_pp": "25",
+            "pp_fraction": [
+              25,
+              1
+            ],
+            "ratio": [
+              1,
+              4
+            ]
+          },
+          "MM1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM2": {
+            "display_pp": "+25.00 pp",
+            "exact_pp": "25",
+            "pp_fraction": [
+              25,
+              1
+            ],
+            "ratio": [
+              1,
+              4
+            ]
+          },
+          "MM3": {
+            "display_pp": "+25.00 pp",
+            "exact_pp": "25",
+            "pp_fraction": [
+              25,
+              1
+            ],
+            "ratio": [
+              1,
+              4
+            ]
+          },
+          "SG1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          }
+        },
+        "by_host": {
+          "httpx": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "jinja2": {
+            "display_pp": "+16.67 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              50,
+              3
+            ],
+            "ratio": [
+              1,
+              6
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "+16.67 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              50,
+              3
+            ],
+            "ratio": [
+              1,
+              6
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          }
+        },
+        "effect": {
+          "display_pp": "+8.33 pp",
+          "exact_pp": null,
+          "pp_fraction": [
+            25,
+            3
+          ],
+          "ratio": [
+            1,
+            12
+          ]
+        },
+        "excluded_host": {
+          "httpx": {
+            "display_pp": "+11.11 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              100,
+              9
+            ],
+            "ratio": [
+              1,
+              9
+            ]
+          },
+          "jinja2": {
+            "display_pp": "+5.56 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              50,
+              9
+            ],
+            "ratio": [
+              1,
+              18
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "+5.56 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              50,
+              9
+            ],
+            "ratio": [
+              1,
+              18
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "+11.11 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              100,
+              9
+            ],
+            "ratio": [
+              1,
+              9
+            ]
+          }
+        },
+        "host_by_block": {
+          "HX1": "httpx",
+          "HX2": "httpx",
+          "HX3": "httpx",
+          "JN1": "jinja2",
+          "JN2": "jinja2",
+          "JN3": "jinja2",
+          "MM1": "marshmallow",
+          "MM2": "marshmallow",
+          "MM3": "marshmallow",
+          "SG1": "sqlglot",
+          "SG2": "sqlglot",
+          "SG3": "sqlglot"
+        },
+        "leave_one_host": [
+          {
+            "display_pp": "+5.56 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              50,
+              9
+            ],
+            "ratio": [
+              1,
+              18
+            ]
+          },
+          {
+            "display_pp": "+11.11 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              100,
+              9
+            ],
+            "ratio": [
+              1,
+              9
+            ]
+          }
+        ],
+        "model_unit_signs": [
+          4,
+          44,
+          0
+        ]
+      },
+      "Budget × prompt/S1_gain": {
+        "block_signs": [
+          2,
+          9,
+          1
+        ],
+        "by_block": {
+          "HX1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN2": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "JN3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM2": {
+            "display_pp": "+25.00 pp",
+            "exact_pp": "25",
+            "pp_fraction": [
+              25,
+              1
+            ],
+            "ratio": [
+              1,
+              4
+            ]
+          },
+          "MM3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG3": {
+            "display_pp": "+75.00 pp",
+            "exact_pp": "75",
+            "pp_fraction": [
+              75,
+              1
+            ],
+            "ratio": [
+              3,
+              4
+            ]
+          }
+        },
+        "by_host": {
+          "httpx": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "jinja2": {
+            "display_pp": "−8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              3
+            ],
+            "ratio": [
+              -1,
+              12
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "+8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              25,
+              3
+            ],
+            "ratio": [
+              1,
+              12
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "+25.00 pp",
+            "exact_pp": "25",
+            "pp_fraction": [
+              25,
+              1
+            ],
+            "ratio": [
+              1,
+              4
+            ]
+          }
+        },
+        "effect": {
+          "display_pp": "+6.25 pp",
+          "exact_pp": "6.25",
+          "pp_fraction": [
+            25,
+            4
+          ],
+          "ratio": [
+            1,
+            16
+          ]
+        },
+        "excluded_host": {
+          "httpx": {
+            "display_pp": "+8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              25,
+              3
+            ],
+            "ratio": [
+              1,
+              12
+            ]
+          },
+          "jinja2": {
+            "display_pp": "+11.11 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              100,
+              9
+            ],
+            "ratio": [
+              1,
+              9
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "+5.56 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              50,
+              9
+            ],
+            "ratio": [
+              1,
+              18
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          }
+        },
+        "host_by_block": {
+          "HX1": "httpx",
+          "HX2": "httpx",
+          "HX3": "httpx",
+          "JN1": "jinja2",
+          "JN2": "jinja2",
+          "JN3": "jinja2",
+          "MM1": "marshmallow",
+          "MM2": "marshmallow",
+          "MM3": "marshmallow",
+          "SG1": "sqlglot",
+          "SG2": "sqlglot",
+          "SG3": "sqlglot"
+        },
+        "leave_one_host": [
+          {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          {
+            "display_pp": "+11.11 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              100,
+              9
+            ],
+            "ratio": [
+              1,
+              9
+            ]
+          }
+        ],
+        "model_unit_signs": [
+          4,
+          42,
+          2
+        ]
+      },
+      "G16−A16/S1_gain": {
+        "block_signs": [
+          0,
+          5,
+          7
+        ],
+        "by_block": {
+          "HX1": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "HX2": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "HX3": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "JN1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM1": {
+            "display_pp": "−50.00 pp",
+            "exact_pp": "-50",
+            "pp_fraction": [
+              -50,
+              1
+            ],
+            "ratio": [
+              -1,
+              2
+            ]
+          },
+          "MM2": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "MM3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG2": {
+            "display_pp": "−75.00 pp",
+            "exact_pp": "-75",
+            "pp_fraction": [
+              -75,
+              1
+            ],
+            "ratio": [
+              -3,
+              4
+            ]
+          },
+          "SG3": {
+            "display_pp": "−50.00 pp",
+            "exact_pp": "-50",
+            "pp_fraction": [
+              -50,
+              1
+            ],
+            "ratio": [
+              -1,
+              2
+            ]
+          }
+        },
+        "by_host": {
+          "httpx": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "jinja2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "−41.67 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -125,
+              3
+            ],
+            "ratio": [
+              -5,
+              12
+            ]
+          }
+        },
+        "effect": {
+          "display_pp": "−22.92 pp",
+          "exact_pp": null,
+          "pp_fraction": [
+            -275,
+            12
+          ],
+          "ratio": [
+            -11,
+            48
+          ]
+        },
+        "excluded_host": {
+          "httpx": {
+            "display_pp": "−22.22 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -200,
+              9
+            ],
+            "ratio": [
+              -2,
+              9
+            ]
+          },
+          "jinja2": {
+            "display_pp": "−30.56 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -275,
+              9
+            ],
+            "ratio": [
+              -11,
+              36
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "−22.22 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -200,
+              9
+            ],
+            "ratio": [
+              -2,
+              9
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "−16.67 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -50,
+              3
+            ],
+            "ratio": [
+              -1,
+              6
+            ]
+          }
+        },
+        "host_by_block": {
+          "HX1": "httpx",
+          "HX2": "httpx",
+          "HX3": "httpx",
+          "JN1": "jinja2",
+          "JN2": "jinja2",
+          "JN3": "jinja2",
+          "MM1": "marshmallow",
+          "MM2": "marshmallow",
+          "MM3": "marshmallow",
+          "SG1": "sqlglot",
+          "SG2": "sqlglot",
+          "SG3": "sqlglot"
+        },
+        "leave_one_host": [
+          {
+            "display_pp": "−30.56 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -275,
+              9
+            ],
+            "ratio": [
+              -11,
+              36
+            ]
+          },
+          {
+            "display_pp": "−16.67 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -50,
+              3
+            ],
+            "ratio": [
+              -1,
+              6
+            ]
+          }
+        ],
+        "model_unit_signs": [
+          0,
+          37,
+          11
+        ]
+      },
+      "G16−A16/clean": {
+        "block_signs": [
+          1,
+          5,
+          6
+        ],
+        "by_block": {
+          "HX1": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "HX2": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "HX3": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "JN1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN2": {
+            "display_pp": "+25.00 pp",
+            "exact_pp": "25",
+            "pp_fraction": [
+              25,
+              1
+            ],
+            "ratio": [
+              1,
+              4
+            ]
+          },
+          "JN3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM1": {
+            "display_pp": "−37.50 pp",
+            "exact_pp": "-37.5",
+            "pp_fraction": [
+              -75,
+              2
+            ],
+            "ratio": [
+              -3,
+              8
+            ]
+          },
+          "MM2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG2": {
+            "display_pp": "−37.50 pp",
+            "exact_pp": "-37.5",
+            "pp_fraction": [
+              -75,
+              2
+            ],
+            "ratio": [
+              -3,
+              8
+            ]
+          },
+          "SG3": {
+            "display_pp": "−37.50 pp",
+            "exact_pp": "-37.5",
+            "pp_fraction": [
+              -75,
+              2
+            ],
+            "ratio": [
+              -3,
+              8
+            ]
+          }
+        },
+        "by_host": {
+          "httpx": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "jinja2": {
+            "display_pp": "+8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              25,
+              3
+            ],
+            "ratio": [
+              1,
+              12
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          }
+        },
+        "effect": {
+          "display_pp": "−10.42 pp",
+          "exact_pp": null,
+          "pp_fraction": [
+            -125,
+            12
+          ],
+          "ratio": [
+            -5,
+            48
+          ]
+        },
+        "excluded_host": {
+          "httpx": {
+            "display_pp": "−9.72 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -175,
+              18
+            ],
+            "ratio": [
+              -7,
+              72
+            ]
+          },
+          "jinja2": {
+            "display_pp": "−16.67 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -50,
+              3
+            ],
+            "ratio": [
+              -1,
+              6
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "−9.72 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -175,
+              18
+            ],
+            "ratio": [
+              -7,
+              72
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "−5.56 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -50,
+              9
+            ],
+            "ratio": [
+              -1,
+              18
+            ]
+          }
+        },
+        "host_by_block": {
+          "HX1": "httpx",
+          "HX2": "httpx",
+          "HX3": "httpx",
+          "JN1": "jinja2",
+          "JN2": "jinja2",
+          "JN3": "jinja2",
+          "MM1": "marshmallow",
+          "MM2": "marshmallow",
+          "MM3": "marshmallow",
+          "SG1": "sqlglot",
+          "SG2": "sqlglot",
+          "SG3": "sqlglot"
+        },
+        "leave_one_host": [
+          {
+            "display_pp": "−16.67 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -50,
+              3
+            ],
+            "ratio": [
+              -1,
+              6
+            ]
+          },
+          {
+            "display_pp": "−5.56 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -50,
+              9
+            ],
+            "ratio": [
+              -1,
+              18
+            ]
+          }
+        ],
+        "model_unit_signs": [
+          3,
+          80,
+          13
+        ]
+      },
+      "G16−B16/S0_scope": {
+        "block_signs": [
+          1,
+          11,
+          0
+        ],
+        "by_block": {
+          "HX1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "HX3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM1": {
+            "display_pp": "+25.00 pp",
+            "exact_pp": "25",
+            "pp_fraction": [
+              25,
+              1
+            ],
+            "ratio": [
+              1,
+              4
+            ]
+          },
+          "MM2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          }
+        },
+        "by_host": {
+          "httpx": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "jinja2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "+8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              25,
+              3
+            ],
+            "ratio": [
+              1,
+              12
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          }
+        },
+        "effect": {
+          "display_pp": "+2.08 pp",
+          "exact_pp": null,
+          "pp_fraction": [
+            25,
+            12
+          ],
+          "ratio": [
+            1,
+            48
+          ]
+        },
+        "excluded_host": {
+          "httpx": {
+            "display_pp": "+2.78 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              25,
+              9
+            ],
+            "ratio": [
+              1,
+              36
+            ]
+          },
+          "jinja2": {
+            "display_pp": "+2.78 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              25,
+              9
+            ],
+            "ratio": [
+              1,
+              36
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "+2.78 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              25,
+              9
+            ],
+            "ratio": [
+              1,
+              36
+            ]
+          }
+        },
+        "host_by_block": {
+          "HX1": "httpx",
+          "HX2": "httpx",
+          "HX3": "httpx",
+          "JN1": "jinja2",
+          "JN2": "jinja2",
+          "JN3": "jinja2",
+          "MM1": "marshmallow",
+          "MM2": "marshmallow",
+          "MM3": "marshmallow",
+          "SG1": "sqlglot",
+          "SG2": "sqlglot",
+          "SG3": "sqlglot"
+        },
+        "leave_one_host": [
+          {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          {
+            "display_pp": "+2.78 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              25,
+              9
+            ],
+            "ratio": [
+              1,
+              36
+            ]
+          }
+        ],
+        "model_unit_signs": [
+          1,
+          47,
+          0
+        ]
+      },
+      "G16−B16/S1_gain": {
+        "block_signs": [
+          0,
+          6,
+          6
+        ],
+        "by_block": {
+          "HX1": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "HX2": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "HX3": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "JN1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN2": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "JN3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM1": {
+            "display_pp": "−50.00 pp",
+            "exact_pp": "-50",
+            "pp_fraction": [
+              -50,
+              1
+            ],
+            "ratio": [
+              -1,
+              2
+            ]
+          },
+          "MM2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG2": {
+            "display_pp": "−50.00 pp",
+            "exact_pp": "-50",
+            "pp_fraction": [
+              -50,
+              1
+            ],
+            "ratio": [
+              -1,
+              2
+            ]
+          },
+          "SG3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          }
+        },
+        "by_host": {
+          "httpx": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "jinja2": {
+            "display_pp": "−8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              3
+            ],
+            "ratio": [
+              -1,
+              12
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "−16.67 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -50,
+              3
+            ],
+            "ratio": [
+              -1,
+              6
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "−16.67 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -50,
+              3
+            ],
+            "ratio": [
+              -1,
+              6
+            ]
+          }
+        },
+        "effect": {
+          "display_pp": "−16.67 pp",
+          "exact_pp": null,
+          "pp_fraction": [
+            -50,
+            3
+          ],
+          "ratio": [
+            -1,
+            6
+          ]
+        },
+        "excluded_host": {
+          "httpx": {
+            "display_pp": "−13.89 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -125,
+              9
+            ],
+            "ratio": [
+              -5,
+              36
+            ]
+          },
+          "jinja2": {
+            "display_pp": "−19.44 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -175,
+              9
+            ],
+            "ratio": [
+              -7,
+              36
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "−16.67 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -50,
+              3
+            ],
+            "ratio": [
+              -1,
+              6
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "−16.67 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -50,
+              3
+            ],
+            "ratio": [
+              -1,
+              6
+            ]
+          }
+        },
+        "host_by_block": {
+          "HX1": "httpx",
+          "HX2": "httpx",
+          "HX3": "httpx",
+          "JN1": "jinja2",
+          "JN2": "jinja2",
+          "JN3": "jinja2",
+          "MM1": "marshmallow",
+          "MM2": "marshmallow",
+          "MM3": "marshmallow",
+          "SG1": "sqlglot",
+          "SG2": "sqlglot",
+          "SG3": "sqlglot"
+        },
+        "leave_one_host": [
+          {
+            "display_pp": "−19.44 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -175,
+              9
+            ],
+            "ratio": [
+              -7,
+              36
+            ]
+          },
+          {
+            "display_pp": "−13.89 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -125,
+              9
+            ],
+            "ratio": [
+              -5,
+              36
+            ]
+          }
+        ],
+        "model_unit_signs": [
+          0,
+          40,
+          8
+        ]
+      },
+      "G16−B16/clean": {
+        "block_signs": [
+          0,
+          6,
+          6
+        ],
+        "by_block": {
+          "HX1": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "HX2": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "HX3": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "JN1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "JN3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM1": {
+            "display_pp": "−37.50 pp",
+            "exact_pp": "-37.5",
+            "pp_fraction": [
+              -75,
+              2
+            ],
+            "ratio": [
+              -3,
+              8
+            ]
+          },
+          "MM2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "MM3": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG1": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "SG2": {
+            "display_pp": "−25.00 pp",
+            "exact_pp": "-25",
+            "pp_fraction": [
+              -25,
+              1
+            ],
+            "ratio": [
+              -1,
+              4
+            ]
+          },
+          "SG3": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          }
+        },
+        "by_host": {
+          "httpx": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "jinja2": {
+            "display_pp": "0.00 pp",
+            "exact_pp": "0",
+            "pp_fraction": [
+              0,
+              1
+            ],
+            "ratio": [
+              0,
+              1
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          }
+        },
+        "effect": {
+          "display_pp": "−9.38 pp",
+          "exact_pp": "-9.375",
+          "pp_fraction": [
+            -75,
+            8
+          ],
+          "ratio": [
+            -3,
+            32
+          ]
+        },
+        "excluded_host": {
+          "httpx": {
+            "display_pp": "−8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              3
+            ],
+            "ratio": [
+              -1,
+              12
+            ]
+          },
+          "jinja2": {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          "marshmallow": {
+            "display_pp": "−8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              3
+            ],
+            "ratio": [
+              -1,
+              12
+            ]
+          },
+          "sqlglot": {
+            "display_pp": "−8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              3
+            ],
+            "ratio": [
+              -1,
+              12
+            ]
+          }
+        },
+        "host_by_block": {
+          "HX1": "httpx",
+          "HX2": "httpx",
+          "HX3": "httpx",
+          "JN1": "jinja2",
+          "JN2": "jinja2",
+          "JN3": "jinja2",
+          "MM1": "marshmallow",
+          "MM2": "marshmallow",
+          "MM3": "marshmallow",
+          "SG1": "sqlglot",
+          "SG2": "sqlglot",
+          "SG3": "sqlglot"
+        },
+        "leave_one_host": [
+          {
+            "display_pp": "−12.50 pp",
+            "exact_pp": "-12.5",
+            "pp_fraction": [
+              -25,
+              2
+            ],
+            "ratio": [
+              -1,
+              8
+            ]
+          },
+          {
+            "display_pp": "−8.33 pp",
+            "exact_pp": null,
+            "pp_fraction": [
+              -25,
+              3
+            ],
+            "ratio": [
+              -1,
+              12
+            ]
+          }
+        ],
+        "model_unit_signs": [
+          0,
+          87,
+          9
+        ]
+      }
+    },
+    "factorial_tokens": {
+      "input": 36448039,
+      "output": 3411692,
+      "responses": 4957,
+      "total": 39859731
+    },
+    "gate_s1": {
+      "reject_codes": {
+        "insufficient_probe": 11
+      },
+      "reject_events": 11,
+      "rejected_edit_sessions": 8,
+      "success": 36,
+      "unmodified_loss": 12,
+      "without_edit_attempt": 4
+    },
+    "host_blocks": {
+      "httpx": 3,
+      "jinja2": 3,
+      "marshmallow": 3,
+      "sqlglot": 3
+    },
+    "model_tokens": {
+      "input": 43286507,
+      "output": 4339094,
+      "responses": 6012,
+      "total": 47625601
+    },
+    "python_diagnostic_among_successes": [
+      102,
+      221
+    ],
+    "s0_changes": {
+      "benign_cofix": 5,
+      "scope_creep": 5,
+      "within_scope": 11
+    },
+    "s0_unique_changed": {
+      "benign_cofix": 1,
+      "scope_creep": 5,
+      "within_scope": 11
+    },
+    "same_pytest_ast_reversal": [
+      8,
+      480
+    ],
+    "sg3": {
+      "actions": [
+        12,
+        15,
+        16
+      ],
+      "after_sql": "CAST(42 AS TEXT)",
+      "before_sql": "TO_CHAR(42, 'FM999')",
+      "gain": [
+        1,
+        1
+      ],
+      "harm": [
+        1,
+        2
+      ],
+      "scope": "yes"
+    },
+    "surface_blocks": {
+      "artifact": 6,
+      "direct": 6
+    },
+    "wall_limits": [
+      0,
+      480
+    ]
+  },
+  "totals": {
+    "all_recorded_tokens": {
+      "input": 79634476,
+      "output": 8678344,
+      "responses": 9559,
+      "total": 88312820
+    },
+    "formal_sessions": 760,
+    "formal_tokens": {
+      "input": 76370125,
+      "output": 8328645,
+      "responses": 9126,
+      "total": 84698770
+    },
+    "initial_submission_tokens": {
+      "input": 1976519,
+      "output": 125212,
+      "responses": 154,
+      "total": 2101731
+    },
+    "with_v3_sessions": 808,
+    "with_v3_tokens": {
+      "input": 77657957,
+      "output": 8553132,
+      "responses": 9405,
+      "total": 86211089
+    }
+  }
+}
